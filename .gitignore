@@ -1,0 +1,50 @@
+# ─── Secrets ─────────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─── Runtime artifacts (regenerated on each run) ─────────────────────────────
+logs/
+screenshots/
+reports/
+test_data/downloads/
+test_scripts/UNIT-*.py
+test_scripts/OTC-*.py
+test_scripts/W2W-*.py
+test_scripts/STR-*.py
+test_scripts/E2E-*.py
+test_scripts/DITL-*.py
+
+# ─── User workbooks (each user has their own scenarios) ──────────────────────
+*.xlsx
+!*sample*.xlsx
+!*example*.xlsx
+!*template*.xlsx
+
+# ─── Python cache ───────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# ─── Virtual environments ───────────────────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ─── Editor / OS junk ───────────────────────────────────────────────────────
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Leftover renamed venvs from setup.bat
+.venv_old_*
+
+# Claude IDE settings (machine-specific)
+.claude/
+
+# Internal patch scripts
+patch_colP.py

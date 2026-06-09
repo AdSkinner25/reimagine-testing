@@ -1,0 +1,23 @@
+# Reimagine Testing + E2E Bot — combined dependencies.
+# All packages are pure-Python or have pre-built wheels for Python 3.11+.
+
+# Web framework (dashboard server)
+Flask==3.0.3
+
+# HTTP client
+requests==2.32.3
+httpx==0.28.1
+
+# Selenium browser automation — Selenium 4.21.0 + webdriver-manager 4.0.1
+# (pinned per spec — IDCS form keystroke handling tested with these versions)
+selenium==4.21.0
+webdriver-manager==4.0.1
+
+# Anthropic Claude (Oracle Assistant + optional locator-disambiguation fallback)
+anthropic==0.40.0
+
+# Environment file loading
+python-dotenv==1.0.1
+
+# Excel parsing (e2e_bot reads workbook directly)
+openpyxl==3.1.5

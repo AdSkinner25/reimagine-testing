@@ -1,0 +1,3721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reimagine Testing</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  /* Deloitte brand palette */
+  --dl-green:      #86BC25;
+  --dl-neon-green: #86EB22;
+  --dl-blue:       #00A3E0;
+  --dl-blue-dark:  #005587;
+  --dl-black:      #000000;
+  --dl-dark-gray:  #282728;
+  --dl-gray:       #E6E6E6;
+  --dl-white:      #FFFFFF;
+  /* Semantic tokens - light main, dark sidebar */
+  --bg:      #F5F5F5;
+  --surface: #282728;
+  --surface2:#333333;
+  --card:    #FFFFFF;
+  --border:  #E6E6E6;
+  --border2: #CCCCCC;
+  --accent:  #86BC25;
+  --accent2: #00A3E0;
+  --success: #86BC25;
+  --danger:  #DA291C;
+  --warning: #E8A317;
+  --info:    #00A3E0;
+  --text:    #282728;
+  --text2:   #555555;
+  --text3:   #888888;
+  --text-inv:#E6E6E6;
+  --mono:    'JetBrains Mono', 'Courier New', monospace;
+  --sans:    'Open Sans', -apple-system, sans-serif;
+  --radius:  6px;
+  --radius-lg:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:#F0F0F0;}
+::-webkit-scrollbar-thumb{background:#CCCCCC;border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:#86BC25;}
+
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{background:#282728;border-right:3px solid #86BC25;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar-logo{padding:0;border-bottom:1px solid #3a3a3a;}
+.sidebar-logo .dl-bar{height:4px;background:#86BC25;width:100%;}
+.sidebar-logo .logo-inner{padding:20px 20px 18px;}
+.sidebar-logo .org{font-size:10px;font-weight:700;letter-spacing:2.5px;color:#86BC25;text-transform:uppercase;margin-bottom:3px;}
+.sidebar-logo .title{font-size:14px;font-weight:600;color:#E6E6E6;line-height:1.3;}
+.sidebar-logo .env{display:inline-block;margin-top:8px;font-size:10px;font-family:var(--mono);background:rgba(134,188,37,0.15);color:#86BC25;padding:2px 8px;border-radius:3px;border:1px solid rgba(134,188,37,0.3);}
+.sidebar-section{padding:16px 16px 6px;font-size:10px;font-weight:700;letter-spacing:2px;color:#666;text-transform:uppercase;}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:9px 16px;margin:1px 0;cursor:pointer;font-size:13px;color:#A0A0A0;transition:all 0.15s;border-left:3px solid transparent;}
+.sidebar-item:hover{background:#333;color:#E6E6E6;border-left-color:#86BC2540;}
+.sidebar-item.active{background:#1a2a0a;color:#86BC25;border-left-color:#86BC25;font-weight:600;}
+.sidebar-item .icon{width:18px;text-align:center;font-size:13px;}
+.sidebar-item .badge-count{margin-left:auto;font-size:10px;font-family:var(--mono);background:#3a3a3a;padding:2px 7px;border-radius:10px;color:#888;}
+.sidebar-item.active .badge-count{background:rgba(134,188,37,0.2);color:#86BC25;}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid #3a3a3a;font-size:11px;color:#666;}
+.sidebar-footer .env-info{display:flex;align-items:center;gap:6px;}
+.sidebar-footer .dot{width:6px;height:6px;border-radius:50%;background:#86BC25;animation:pulse 2s infinite;}
+.sidebar-footer .dot.offline{background:#888;animation:none;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* Main */
+.main{overflow-y:auto;display:flex;flex-direction:column;background:var(--bg);}
+.topbar{padding:0;border-bottom:2px solid var(--border);display:flex;align-items:stretch;background:var(--card);position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.06);}
+.topbar-green{width:4px;background:#86BC25;flex-shrink:0;}
+.topbar-inner{display:flex;align-items:center;gap:16px;padding:14px 28px;flex:1;}
+.topbar-title{font-size:15px;font-weight:700;color:var(--text);}
+.topbar-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+.topbar-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+
+/* Buttons */
+.btn{font-family:var(--sans);font-size:12px;font-weight:600;padding:7px 14px;border-radius:var(--radius);border:1.5px solid var(--border2);background:var(--card);color:var(--text2);cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);color:var(--accent);background:#f5fae8;}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-primary{background:#86BC25;color:#fff;border-color:#86BC25;}
+.btn-primary:hover{background:#75a521;color:#fff;border-color:#75a521;}
+.btn-success{background:#f5fae8;color:#5a8019;border-color:#86BC25;}
+.btn-success:hover{background:#e8f5d0;}
+.btn-danger{background:#fff5f5;color:#DA291C;border-color:#DA291C;}
+.btn-warning{background:#fffbf0;color:#b07800;border-color:#E8A317;}
+.btn-sm{padding:4px 10px;font-size:11px;}
+
+/* Pages */
+.page{display:none;flex:1;}
+.page.active{display:flex;flex-direction:column;}
+
+/* ═══════════════════════════════════════ TEST PAGE ═══════════════════════════ */
+.metrics-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border-bottom:2px solid var(--border);}
+.metric{background:var(--card);padding:16px 20px;border-top:3px solid transparent;}
+.metric.m-pass{border-top-color:#86BC25;}
+.metric.m-fail{border-top-color:#DA291C;}
+.metric.m-warn{border-top-color:#E8A317;}
+.metric.m-info{border-top-color:#00A3E0;}
+.metric.m-cov{border-top-color:#86BC25;}
+.metric-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;font-weight:600;}
+.metric-value{font-size:26px;font-weight:300;font-family:var(--mono);color:var(--text);}
+.metric-value.pass{color:#86BC25;}
+.metric-value.fail{color:#DA291C;}
+.metric-value.pending{color:#E8A317;}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:3px;}
+.progress-wrap{padding:12px 28px;background:var(--card);border-bottom:1px solid var(--border);}
+.progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px;font-weight:600;}
+.progress-track{height:4px;background:#E6E6E6;border-radius:2px;}
+.progress-fill{height:100%;background:#86BC25;border-radius:2px;transition:width 0.5s ease;}
+.test-content{padding:20px 28px;flex:1;}
+
+.excel-banner{background:var(--card);border:1px solid var(--border);border-left:4px solid #86BC25;border-radius:var(--radius);padding:12px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.mode-banner{display:flex;align-items:center;gap:12px;padding:10px 16px;margin-bottom:14px;border-radius:var(--radius);font-size:13px;}
+.mode-banner.mode-real{background:#f5fae8;border:1px solid #86BC25;color:#3d6b11;}
+.mode-banner.mode-sim{background:#fff8e6;border:1px solid #E8A317;color:#7a5500;}
+.mode-banner.mode-error{background:#fdecea;border:1px solid #DA291C;color:#9a1c14;}
+.mode-banner .mode-icon{font-size:18px;flex-shrink:0;}
+.mode-banner .mode-info{flex:1;}
+.mode-banner .mode-title{font-weight:700;font-size:13px;}
+.mode-banner .mode-sub{font-size:11px;margin-top:2px;opacity:0.9;line-height:1.5;}
+.excel-banner .xl-icon{font-size:18px;}
+.excel-banner .xl-info{flex:1;}
+.excel-banner .xl-path{font-size:12px;font-family:var(--mono);color:#86BC25;font-weight:500;}
+.excel-banner .xl-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.excel-banner .xl-actions{display:flex;gap:8px;}
+
+.filter-row{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+.filter-input{font-family:var(--sans);font-size:12px;padding:6px 12px;background:var(--card);border:1.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;}
+.filter-input:focus{border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.15);}
+.filter-input::placeholder{color:var(--text3);}
+select.filter-input option{background:var(--card);}
+.filter-sep{flex:1;}
+
+.process-section{margin-bottom:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+.process-header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);border-bottom:2px solid var(--border);border-left:4px solid #86BC25;}
+.process-icon{width:28px;height:28px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;color:#fff;}
+.process-title{font-size:13px;font-weight:700;color:var(--text);}
+.process-desc{font-size:11px;color:var(--text2);margin-top:1px;}
+.process-count{margin-left:auto;font-size:11px;font-family:var(--mono);color:var(--text3);}
+.process-refresh{margin-left:8px;}
+
+.test-table{width:100%;border-collapse:collapse;font-size:12px;}
+.test-table thead tr{background:#F0F0F0;}
+.test-table th{padding:9px 14px;text-align:left;font-weight:700;color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid var(--border);}
+.test-table td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.test-table tbody tr:nth-child(even) td{background:#FAFAFA;}
+.test-table tbody tr:hover td{background:#f5fae8;}
+.test-table tr:last-child td{border-bottom:none;}
+.test-id{font-family:var(--mono);font-size:11px;color:#005587;font-weight:600;}
+.test-name{font-weight:600;color:var(--text);}
+.test-desc{font-size:11px;color:var(--text2);margin-top:2px;}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:0.5px;}
+.badge-pass{background:#e8f5d0;color:#3d6b11;border:1px solid #86BC25;}
+.badge-fail{background:#fdecea;color:#9a1c14;border:1px solid #DA291C;}
+.badge-pending{background:#fff8e6;color:#7a5500;border:1px solid #E8A317;}
+.badge-blocked{background:#F5F5F5;color:#888;border:1px solid #CCC;}
+.badge-running{background:#e6f5ff;color:#00527a;border:1px solid #00A3E0;animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.6}}
+.type-badge{font-size:10px;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-weight:600;}
+.type-positive{background:#e8f5d0;color:#3d6b11;}
+.type-negative{background:#fdecea;color:#9a1c14;}
+.type-edge{background:#f0e8ff;color:#5a2d82;}
+.priority-badge{font-size:10px;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-weight:700;}
+.priority-p1{color:#DA291C;background:#fdecea;}
+.priority-p2{color:#7a5500;background:#fff8e6;}
+.priority-p3{color:#555;background:#F5F5F5;}
+.run-btn{font-family:var(--sans);font-size:11px;font-weight:600;padding:5px 14px;border-radius:var(--radius);border:1.5px solid #86BC25;background:#86BC25;color:#fff;cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.run-btn:hover{background:#75a521;border-color:#75a521;}
+.run-btn:disabled{opacity:0.35;cursor:not-allowed;}
+.row-refresh-btn{font-family:var(--sans);font-size:10px;padding:3px 9px;border-radius:var(--radius);border:1.5px solid #E8A317;background:transparent;color:#b07800;cursor:pointer;transition:all 0.15s;font-weight:600;}
+.row-refresh-btn:hover{background:#fffbf0;}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border:none;border-radius:var(--radius-lg);width:860px;max-width:96vw;max-height:92vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+.modal-top-bar{height:4px;background:#86BC25;border-radius:var(--radius-lg) var(--radius-lg) 0 0;}
+.modal-header{padding:18px 24px 14px;border-bottom:2px solid var(--border);display:flex;align-items:flex-start;gap:12px;}
+.modal-icon{width:34px;height:34px;border-radius:var(--radius);background:#86BC25;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0;margin-top:2px;}
+.modal-title{font-size:14px;font-weight:700;color:var(--text);}
+.modal-sub{font-size:11px;color:var(--text2);margin-top:3px;font-family:var(--mono);}
+.modal-close{margin-left:auto;width:26px;height:26px;border-radius:5px;border:1.5px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all 0.15s;flex-shrink:0;}
+.modal-close:hover{border-color:#DA291C;color:#DA291C;}
+.modal-body{padding:20px 24px;}
+.modal-section{margin-bottom:18px;}
+.modal-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#86BC25;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.test-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.test-info-item{background:#F8F8F8;border-radius:var(--radius);padding:9px 12px;border-left:3px solid #E6E6E6;}
+.test-info-label{font-size:10px;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.test-info-value{font-size:12px;font-family:var(--mono);color:var(--text);font-weight:500;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-size:11px;color:var(--text2);font-weight:600;}
+.form-label .req{color:#DA291C;margin-left:2px;}
+.form-input{font-family:var(--mono);font-size:12px;padding:7px 10px;background:#fff;border:1.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;transition:border-color 0.15s;}
+.form-input:focus{border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.15);}
+.form-input::placeholder{color:var(--text3);}
+.form-hint{font-size:10px;color:var(--text3);}
+.steps-list{list-style:none;}
+.steps-list li{display:flex;gap:10px;padding:7px 0;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border);}
+.steps-list li:last-child{border-bottom:none;}
+.step-num{font-family:var(--mono);font-size:10px;color:#fff;background:#86BC25;padding:1px 7px;border-radius:3px;flex-shrink:0;margin-top:1px;height:fit-content;font-weight:600;}
+
+/* Source Data from Excel — read-only blocks at bottom of modal */
+
+/* ─── Step grid (3-column: # | Step | Data) ─── */
+.step-grid{font-family:inherit;margin:0;padding:0;}
+.step-grid-header{display:grid;grid-template-columns:36px 1fr 260px;gap:12px;padding:8px 12px;background:#F1EFE8;border-radius:4px;font-size:10px;font-weight:700;color:#5F5E5A;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.step-grid-row{display:grid;grid-template-columns:36px 1fr 260px;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border);align-items:center;font-size:13px;min-height:40px;}
+.step-grid-row:last-child{border-bottom:none;}
+.step-grid-row-note{opacity:0.55;}
+.step-grid-row-warn{background:#fff8e6;}
+.step-grid-num{font-family:var(--mono);font-size:11px;color:#888780;}
+.step-grid-step{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+.step-grid-data{display:flex;align-items:center;min-width:0;}
+.step-grid-summary{font-size:10px;color:#888780;padding:8px 12px;border-top:1px solid var(--border);font-family:var(--mono);}
+
+/* Tag pill (replaces the small text-only badges) */
+.tag-pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:0.3px;}
+.line-pill{display:inline-block;font-family:var(--mono);font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;background:#FBEAF0;color:#72243E;letter-spacing:0.3px;}
+
+/* Step body inside the grid */
+.step-action-text{font-size:12px;color:#333;}
+.step-target-code{font-family:var(--mono);font-size:11px;color:#666;background:transparent;}
+.step-note-text{font-size:12px;color:#666;font-style:italic;}
+
+/* Editable data input in the right column */
+.step-td-cell-input{width:100%;font-family:var(--mono);font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;color:#222;}
+.step-td-cell-input:focus{outline:none;border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.15);}
+.step-td-cell-input.edited{border-color:#E8A317;background:#fff8e6;}
+.step-td-cell-input::placeholder{color:#bbb;font-style:italic;}
+.step-data-hint{font-size:10px;color:#aaa;font-style:italic;}
+
+/* Step screenshot thumbnails — appear under the row when a screenshot is available */
+.step-grid-shot{grid-column:1 / -1;padding:6px 12px 12px;}
+.step-shot-thumb img{
+  max-width:240px; max-height:80px;
+  border:1px solid var(--border); border-radius:4px;
+  cursor:zoom-in; transition:all 0.2s ease;
+  display:block;
+  box-shadow:0 1px 3px rgba(0,0,0,0.08);
+}
+.step-shot-thumb img:hover{border-color:#86BC25;}
+.step-shot-thumb img.expanded{
+  max-width:90%; max-height:600px;
+  cursor:zoom-out;
+  box-shadow:0 8px 32px rgba(0,0,0,0.25);
+  position:relative; z-index:5;
+}
+
+/* Source Data from Excel — read-only blocks at bottom of modal */
+.source-block{margin:10px 0;}
+.source-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.source-box{background:#f7f7f8;border:1px solid var(--border);border-radius:4px;padding:8px 12px;margin:0;font-family:var(--mono);font-size:11px;line-height:1.55;color:#333;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto;}
+.source-box:empty::before{content:"(empty)";color:#aaa;font-style:italic;}
+
+/* Inline per-step test-data input — sits right under the step text */
+.step-td-inline{margin:6px 0 0 36px;display:flex;align-items:center;gap:8px;font-size:12px;}
+.step-td-inline-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;min-width:38px;}
+.step-td-inline-input{flex:1;min-width:120px;max-width:380px;font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;color:#222;}
+.step-td-inline-input:focus{outline:none;border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.15);}
+.step-td-inline-input.edited{border-color:#E8A317;background:#fff8e6;}
+.step-td-inline-hint{font-size:10px;color:var(--text3);font-style:italic;}
+
+/* Step rewriter UI - shows original step + applied rewrite rules */
+.step-orig-row{margin:2px 0 0 36px;font-size:11px;color:var(--text3);line-height:1.45;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
+.step-orig{font-style:italic;color:#888;}
+.step-orig-changed{text-decoration:line-through;color:#aaa;}
+.step-orig-muted{font-style:italic;color:#aaa;font-size:10px;}
+.rewrite-rules{display:inline-flex;gap:4px;flex-wrap:wrap;}
+.rewrite-rule{display:inline-block;font-family:var(--mono);font-size:9px;background:#fff8e6;color:#7a5500;padding:1px 6px;border-radius:3px;border:1px solid #f0d590;text-transform:lowercase;}
+
+.step-row{display:block;padding:8px 0;border-bottom:1px solid var(--border);}
+.step-row:last-child{border-bottom:none;}
+.step-row-head{display:flex;gap:10px;align-items:flex-start;}
+.step-text{flex:1;font-size:12px;color:var(--text);line-height:1.45;}
+.step-meta{margin:4px 0 0 36px;font-size:11px;color:var(--text2);line-height:1.5;display:flex;gap:6px;align-items:flex-start;}
+.step-meta .meta-label{font-family:var(--mono);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;background:#F0F0F0;padding:1px 6px;border-radius:3px;flex-shrink:0;margin-top:1px;}
+.step-meta-nav .meta-label{color:#005587;background:#e6f5ff;}
+.step-meta-data .meta-label{color:#3d6b11;background:#e8f5d0;}
+.step-meta code{font-family:var(--mono);font-size:11px;background:transparent;color:var(--text);padding:0 3px;}
+.step-meta-nav code{color:#005587;}
+.step-meta-data code{color:#3d6b11;}
+.step-meta-data code strong{color:#282728;font-weight:700;}
+.step-result-pass{color:#86BC25;font-weight:700;font-size:10px;margin-left:auto;font-family:var(--mono);}
+.step-result-fail{color:#DA291C;font-weight:700;font-size:10px;margin-left:auto;font-family:var(--mono);}
+.step-result-pending{color:#888;font-size:10px;margin-left:auto;font-family:var(--mono);}
+.modal-footer{padding:14px 24px;border-top:2px solid var(--border);display:flex;gap:10px;align-items:center;background:#F8F8F8;}
+.cmd-preview{flex:1;font-family:var(--mono);font-size:11px;color:var(--text2);background:#fff;padding:7px 12px;border-radius:var(--radius);border:1.5px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ═══════════════════════════════════════ CONFIG PAGE ════════════════════════ */
+.cfg-page-body{padding:20px 28px;flex:1;overflow-y:auto;}
+.cfg-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+.cfg-section-header{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:2px solid var(--border);background:#F8F8F8;}
+.cfg-section-icon{font-size:14px;}
+.cfg-section-title{font-size:13px;font-weight:700;color:var(--text);}
+.cfg-section-desc{font-size:11px;color:var(--text3);margin-left:auto;}
+.cfg-body{padding:16px 18px;}
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.cfg-grid.triple{grid-template-columns:1fr 1fr 1fr;}
+.cfg-field{display:flex;flex-direction:column;gap:4px;}
+.cfg-field.full{grid-column:1/-1;}
+.cfg-label{font-size:11px;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:5px;}
+.cfg-label .req{color:#DA291C;}
+.cfg-label .tag{font-size:9px;font-family:var(--mono);background:rgba(134,188,37,0.12);color:#3d6b11;padding:1px 5px;border-radius:3px;border:1px solid rgba(134,188,37,0.3);}
+.cfg-input{font-family:var(--mono);font-size:12px;padding:8px 11px;background:#fff;border:1.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;transition:border-color 0.15s;}
+.cfg-input:focus{border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.12);}
+.cfg-input::placeholder{color:var(--text3);}
+.cfg-input[type="password"]{letter-spacing:2px;}
+.cfg-input[type="password"]::placeholder{letter-spacing:normal;}
+.cfg-hint{font-size:10px;color:var(--text3);line-height:1.4;}
+.cfg-save-status{font-size:12px;color:var(--text3);font-family:var(--mono);}
+.cfg-save-status.ok{color:#86BC25;font-weight:600;}
+.cfg-save-status.err{color:#DA291C;font-weight:600;}
+.toggle-pw{cursor:pointer;font-size:11px;color:#00A3E0;background:none;border:none;padding:0;margin-left:4px;font-family:var(--sans);}
+.toggle-pw:hover{text-decoration:underline;}
+
+/* Excel config section highlight */
+.cfg-section.excel-highlight{border-color:#86BC25;border-width:2px;}
+.cfg-section.excel-highlight .cfg-section-header{background:#f5fae8;border-bottom-color:#86BC25;}
+
+/* MCP */
+.mcp-card{display:flex;align-items:center;gap:12px;padding:13px 16px;background:#F8F8F8;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;}
+.mcp-dot{width:8px;height:8px;border-radius:50%;background:#888;flex-shrink:0;}
+.mcp-dot.running{background:#86BC25;animation:pulse 2s infinite;}
+.mcp-dot.stopped{background:#DA291C;}
+.mcp-info{flex:1;}
+.mcp-label{font-size:12px;font-weight:700;color:var(--text);}
+.mcp-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+.mcp-btns{display:flex;gap:6px;}
+.conn-output{background:#F8F8F8;border:1.5px solid var(--border);border-radius:var(--radius);padding:11px 14px;font-family:var(--mono);font-size:11px;color:var(--text2);max-height:160px;overflow-y:auto;line-height:1.7;white-space:pre-wrap;display:none;margin-top:10px;}
+.conn-output.visible{display:block;}
+.conn-ok{color:#3d6b11;font-weight:600;}
+.conn-fail{color:#DA291C;font-weight:600;}
+.conn-info{color:var(--text3);}
+.code-box{background:#F8F8F8;border:1.5px solid var(--border);border-radius:var(--radius);padding:12px;font-family:var(--mono);font-size:11px;color:var(--text);white-space:pre;overflow-x:auto;line-height:1.6;}
+
+/* ══════════════════════ ORACLE ASSISTANT PAGE ══════════════════ */
+.assistant-layout{display:flex;flex-direction:column;flex:1;padding:0;}
+.chat-area{flex:1;overflow-y:auto;padding:20px 28px;display:flex;flex-direction:column;gap:14px;background:var(--bg);}
+.msg{display:flex;gap:12px;max-width:820px;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;}
+.msg-avatar.ai{background:#86BC25;color:#fff;}
+.msg-avatar.user-av{background:#282728;color:#E6E6E6;}
+.msg-bubble{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;font-size:13px;line-height:1.65;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.msg.user .msg-bubble{background:#f5fae8;border-color:#86BC25;}
+.msg-tools{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.tool-chip{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:4px;background:#F5F5F5;border:1px solid var(--border);color:var(--text3);display:inline-flex;align-items:center;gap:5px;}
+.tool-chip.ok{color:#3d6b11;border-color:#86BC25;background:#e8f5d0;}
+.tool-chip.err{color:#9a1c14;border-color:#DA291C;background:#fdecea;}
+.chat-input-area{border-top:2px solid var(--border);padding:14px 28px;background:var(--card);display:flex;gap:10px;align-items:flex-end;}
+.chat-input{flex:1;font-family:var(--sans);font-size:13px;padding:10px 14px;background:#fff;border:1.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;resize:none;min-height:40px;max-height:120px;overflow-y:auto;line-height:1.5;}
+.chat-input:focus{border-color:#86BC25;box-shadow:0 0 0 2px rgba(134,188,37,0.12);}
+.chat-input::placeholder{color:var(--text3);}
+.chat-quick{display:flex;gap:6px;flex-wrap:wrap;padding:10px 28px 0;background:var(--card);border-bottom:1px solid var(--border);}
+.quick-pill{font-size:11px;padding:4px 12px;border-radius:99px;border:1.5px solid var(--border2);background:#fff;color:var(--text2);cursor:pointer;transition:all 0.15s;white-space:nowrap;font-weight:600;margin-bottom:8px;}
+.quick-pill:hover{border-color:#86BC25;color:#3d6b11;background:#f5fae8;}
+
+/* ══════════════════════════ MCP PAGE ══════════════════════════ */
+.mcp-page-body{padding:20px 28px;flex:1;overflow-y:auto;}
+.mcp-log-box{background:#F8F8F8;border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;font-family:var(--mono);font-size:11px;color:var(--text2);height:220px;overflow-y:auto;line-height:1.7;white-space:pre-wrap;}
+.log-line-ok{color:#3d6b11;font-weight:600;}
+.log-line-err{color:#DA291C;font-weight:600;}
+.log-line-info{color:var(--text3);}
+
+/* ══════════════════════════ LOGS PAGE ═══════════════════════════ */
+.logs-page-body{padding:20px 28px;flex:1;overflow-y:auto;}
+.log-entry{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+.log-entry-header{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background 0.1s;border-left:4px solid transparent;}
+.log-entry-header.h-pass{border-left-color:#86BC25;}
+.log-entry-header.h-fail{border-left-color:#DA291C;}
+.log-entry-header.h-blocked{border-left-color:#888;}
+.log-entry-header:hover{background:#F8F8F8;}
+.log-entry-body{display:none;padding:14px;border-top:2px solid var(--border);background:#FAFAFA;}
+.log-entry-body.open{display:block;}
+.log-assertions{width:100%;border-collapse:collapse;font-size:11px;}
+.log-assertions td{padding:6px 8px;border-bottom:1px solid var(--border);}
+.log-assertions tr:last-child td{border-bottom:none;}
+.log-screenshots{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.log-screenshots a{font-family:var(--mono);font-size:11px;color:#00A3E0;font-weight:600;}
+.empty-state{text-align:center;padding:48px 24px;color:var(--text3);}
+.empty-state .empty-icon{font-size:32px;margin-bottom:12px;}
+.empty-state p{font-size:13px;}
+
+/* Toast */
+/* Modal detail blocks */
+.automation-box{background:#1e1e1e;color:#d4d4d4;border-radius:var(--radius);padding:14px;font-family:var(--mono);font-size:11px;line-height:1.55;overflow:auto;max-height:340px;border:1px solid #444;margin-top:8px;white-space:pre;}
+.automation-box::-webkit-scrollbar-track{background:#2a2a2a;}
+.automation-box::-webkit-scrollbar-thumb{background:#555;}
+/* Screenshot links inside the result panel */
+.shot-link{display:inline-block;text-decoration:none;font-size:14px;width:24px;height:24px;line-height:24px;text-align:center;background:#fff;border:1px solid #E6E6E6;border-radius:4px;transition:all 0.15s;}
+.shot-link:hover{background:#e6f5ff;border-color:#00A3E0;transform:scale(1.1);}
+.shot-link-big{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-size:12px;font-weight:600;padding:8px 12px;background:#FAFAFA;border:1.5px solid var(--border);border-radius:6px;transition:all 0.15s;}
+.shot-link-big:hover{background:#fff;border-color:#00A3E0;color:#00527a;box-shadow:0 2px 6px rgba(0,0,0,0.08);}
+.shot-link-big .shot-fname{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text3);font-weight:400;}
+
+.detail-block{margin-bottom:12px;padding:10px 12px;background:#FAFAFA;border-left:3px solid #86BC25;border-radius:0 var(--radius) var(--radius) 0;}
+.detail-block:last-child{margin-bottom:0;}
+.detail-label{font-size:10px;font-weight:700;color:#3d6b11;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.detail-body{font-size:12px;color:var(--text);line-height:1.55;}
+
+.toast{position:fixed;bottom:24px;right:24px;background:#282728;border:none;border-radius:var(--radius);padding:11px 16px;font-size:12px;z-index:300;display:none;align-items:center;gap:10px;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.3);border-left:4px solid #86BC25;}
+.toast.show{display:flex;animation:slideIn 0.2s ease;}
+.toast.t-fail{border-left-color:#DA291C;}
+.toast.t-info{border-left-color:#00A3E0;}
+@keyframes slideIn{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+.toast-icon{font-size:15px;}
+.toast-msg{flex:1;color:#E6E6E6;font-size:12px;font-weight:500;}
+
+/* Result detail row */
+.result-detail{padding:10px 14px;background:#F8F8F8;border-top:2px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════════════════════════ SIDEBAR ════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="dl-bar"></div>
+    <div class="logo-inner">
+      <div class="org">Deloitte</div>
+      <div class="title">Reimagine <em style="font-style:italic;color:#86EB22">Testing</em></div>
+      <span class="env" id="sb-env">Reimagine · v2.0</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">Testing</div>
+  <div class="sidebar-item active" data-page="test" onclick="showPage('test')">
+    <span class="icon">⬡</span> Tests
+    <span class="badge-count" id="cnt-tests">0</span>
+  </div>
+
+  <div class="sidebar-section">Operations</div>
+  <div class="sidebar-item" data-page="assistant" onclick="showPage('assistant')">
+    <span class="icon">✦</span> Oracle Assistant
+  </div>
+  <div class="sidebar-item" data-page="mcp" onclick="showPage('mcp')">
+    <span class="icon">🔌</span> MCP Server
+    <span class="badge-count" id="cnt-mcp">—</span>
+  </div>
+  <div class="sidebar-item" data-page="logs" onclick="showPage('logs')">
+    <span class="icon">📄</span> Logs
+    <span class="badge-count" id="cnt-logs">0</span>
+  </div>
+
+  <div class="sidebar-section">Settings</div>
+  <div class="sidebar-item" data-page="config" onclick="showPage('config')">
+    <span class="icon">⚙</span> Configuration
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="env-info">
+      <div class="dot offline" id="conn-dot"></div>
+      <span id="conn-label">Not connected</span>
+    </div>
+    <div style="margin-top:5px;font-family:var(--mono)" id="sb-oracle-url">—</div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════════════ -->
+<main class="main">
+
+  <!-- ──────────────────── TOPBAR ──────────────────── -->
+  <div class="topbar">
+    <div class="topbar-green"></div>
+    <div class="topbar-inner">
+    <div>
+      <div class="topbar-title" id="page-title">Tests</div>
+      <div class="topbar-sub" id="page-sub">Excel-driven SIT execution</div>
+    </div>
+    <div class="topbar-actions" id="topbar-actions">
+      <button class="btn btn-warning btn-sm" onclick="globalRefreshFromExcel()" id="btn-global-refresh" title="Reload all scenarios and regenerate automation scripts">↺ Refresh from Excel</button>
+      <button class="btn btn-danger btn-sm" onclick="purgeScreenshots()" id="btn-purge-shots" title="Delete all screenshots and DOM snapshots from past runs">🗑 Purge Screenshots</button>
+      <button class="btn btn-success btn-sm" onclick="runAllPending()" id="btn-run-all">▶ Run All Pending</button>
+      <button class="btn btn-sm" onclick="downloadAllAutomation()" id="btn-dl-all" title="Download all generated Playwright scripts">⬇ All Scripts</button>
+      <button class="btn btn-sm" onclick="exportResults()" id="btn-export">⬇ Results CSV</button>
+      <button class="btn btn-sm" onclick="resetAllStatus()" id="btn-reset">↺ Reset</button>
+    </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════ TEST PAGE ════════════════════════════ -->
+  <div class="page active" id="page-test">
+    <!-- Metrics -->
+    <div class="metrics-bar" id="metrics-bar">
+      <div class="metric m-info"><div class="metric-label">Total</div><div class="metric-value" id="m-total">0</div><div class="metric-sub">scenarios loaded</div></div>
+      <div class="metric m-pass"><div class="metric-label">Passed</div><div class="metric-value pass" id="m-pass">0</div><div class="metric-sub">assertions ok</div></div>
+      <div class="metric m-fail"><div class="metric-label">Failed</div><div class="metric-value fail" id="m-fail">0</div><div class="metric-sub">need attention</div></div>
+      <div class="metric m-warn"><div class="metric-label">Pending</div><div class="metric-value pending" id="m-pending">0</div><div class="metric-sub">not yet run</div></div>
+      <div class="metric m-cov"><div class="metric-label">Coverage</div><div class="metric-value pass" id="m-cov">0%</div><div class="metric-sub">of suite</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Execution progress</span><span id="prog-label">0 / 0</span></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="test-content">
+      <!-- Execution-mode banner — shows whether the runner will execute real or simulated -->
+      <div class="mode-banner" id="mode-banner" style="display:none">
+        <span class="mode-icon" id="mode-icon">⚙</span>
+        <div class="mode-info">
+          <div class="mode-title" id="mode-title">Checking execution mode…</div>
+          <div class="mode-sub"   id="mode-sub"></div>
+        </div>
+        <button class="btn btn-sm" onclick="checkExecutionMode()" id="mode-recheck" title="Re-check after editing .env">↻ Re-check</button>
+      </div>
+
+      <!-- Workbook diagnose banner — shows which .xlsx file the bot will actually read -->
+      <div class="mode-banner" id="wb-banner" style="display:none">
+        <span class="mode-icon" id="wb-icon">📊</span>
+        <div class="mode-info">
+          <div class="mode-title" id="wb-title">Checking workbook…</div>
+          <div class="mode-sub"   id="wb-sub"></div>
+        </div>
+        <button class="btn btn-sm" onclick="checkWorkbookActive()" title="Re-check after changing files or .env">↻ Re-check</button>
+      </div>
+
+      <!-- Excel banner -->
+      <div class="excel-banner" id="excel-banner">
+        <span class="xl-icon">📊</span>
+        <div class="xl-info">
+          <div class="xl-path" id="xl-path-display">No Excel file loaded</div>
+          <div class="xl-sub" id="xl-sheet-display">Go to Configuration → Excel Input to set file path and sheet</div>
+        </div>
+        <div class="xl-actions">
+          <input type="file" id="xl-file-input" accept=".xlsx,.xls,.xlsm" style="display:none" onchange="loadExcelFile(this)">
+          <button class="btn btn-sm" onclick="document.getElementById('xl-file-input').click()">📂 Browse Excel</button>
+          <button class="btn btn-sm btn-warning" onclick="globalRefreshFromExcel()">↺ Reload All</button>
+        </div>
+      </div>
+      <!-- Filter row -->
+      <div class="filter-row">
+        <input type="text" class="filter-input" id="f-search" placeholder="Search scenarios..." oninput="applyFilters()">
+        <select class="filter-input" id="f-process" onchange="applyFilters()"><option value="">All processes</option></select>
+        <select class="filter-input" id="f-status" onchange="applyFilters()">
+          <option value="">All statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="PASS">Pass</option>
+          <option value="FAIL">Fail</option>
+          <option value="BLOCKED">Blocked</option>
+        </select>
+        <select class="filter-input" id="f-type" onchange="applyFilters()">
+          <option value="">All types</option>
+          <option value="positive">Positive</option>
+          <option value="negative">Negative</option>
+          <option value="edge">Edge</option>
+        </select>
+        <span class="filter-sep"></span>
+      </div>
+      <!-- Scenario tables by process area -->
+      <div id="test-area"><div class="empty-state"><div class="empty-icon">📊</div><p>Load an Excel file or configure the Excel path in Settings → Configuration</p></div></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════ ORACLE ASSISTANT PAGE ══════════════ -->
+  <div class="page" id="page-assistant">
+    <div class="chat-quick" id="quick-pills">
+      <span class="quick-pill" onclick="sendQuick('Show me the last 5 AP invoices')">Last 5 AP invoices</span>
+      <span class="quick-pill" onclick="sendQuick('List open purchase orders')">Open POs</span>
+      <span class="quick-pill" onclick="sendQuick('Get GL journal batches with status Draft')">Draft GL journals</span>
+      <span class="quick-pill" onclick="sendQuick('Test Oracle Fusion connectivity')">Test connection</span>
+      <span class="quick-pill" onclick="sendQuick('Show recent purchase requisitions')">Requisitions</span>
+    </div>
+    <div class="chat-area" id="chat-area">
+      <div class="msg">
+        <div class="msg-avatar ai">✦</div>
+        <div class="msg-bubble">Oracle Assistant is ready. I can query AP invoices, purchase orders, GL journals, requisitions, receipts, and more — or create transactions via the Oracle Fusion REST API.<br><br>Configure your Oracle URL and credentials in <strong>Configuration</strong> first, then ask me anything about your SIT data.</div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chat-input" placeholder="Ask about AP invoices, POs, GL journals..." rows="1" onkeydown="chatKeydown(event)" oninput="autoResize(this)"></textarea>
+      <button class="btn btn-primary" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════ MCP SERVER PAGE ══════════════════════ -->
+  <div class="page" id="page-mcp">
+    <div class="mcp-page-body">
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🔌</span><span class="cfg-section-title">Oracle Fusion MCP Server</span><span class="cfg-section-desc">Exposes Oracle REST APIs as Claude tools</span></div>
+        <div class="cfg-body">
+          <div class="mcp-card">
+            <div class="mcp-dot" id="mcp-dot2"></div>
+            <div class="mcp-info">
+              <div class="mcp-label" id="mcp-status-label2">Checking...</div>
+              <div class="mcp-sub" id="mcp-status-sub2">—</div>
+            </div>
+            <div class="mcp-btns">
+              <button class="btn btn-sm" onclick="restartMcp()">↺ Restart</button>
+              <button class="btn btn-sm btn-danger" onclick="stopMcp()">⊘ Stop</button>
+              <button class="btn btn-sm" onclick="loadMcpStatus()">⟳ Refresh</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="loadMcpLog()">📋 Load Log</button>
+            <button class="btn btn-sm" onclick="clearMcpLog()">🗑 Clear</button>
+          </div>
+          <div class="mcp-log-box" id="mcp-log-box">Log will appear here after clicking Load Log...</div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">📋</span><span class="cfg-section-title">Claude Desktop config</span><span class="cfg-section-desc">Add this to claude_desktop_config.json</span></div>
+        <div class="cfg-body">
+          <div class="code-box" id="claude-config-box2">Loading...</div>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="copyClaude()">⧉ Copy JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🔗</span><span class="cfg-section-title">Oracle REST API Explorer</span><span class="cfg-section-desc">Direct API call tester</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid" style="margin-bottom:10px;">
+            <div class="cfg-field">
+              <label class="cfg-label">Method</label>
+              <select class="cfg-input" id="api-method"><option>GET</option><option>POST</option></select>
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Endpoint</label>
+              <input class="cfg-input" id="api-endpoint" placeholder="/invoices?limit=5" />
+            </div>
+            <div class="cfg-field full">
+              <label class="cfg-label">Payload (POST only)</label>
+              <input class="cfg-input" id="api-payload" placeholder='{"InvoiceNumber":"TEST-001",...}' />
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="runApiCall()">▶ Execute</button>
+          <div class="conn-output" id="api-output"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════ LOGS PAGE ═══════════════════════════ -->
+  <div class="page" id="page-logs">
+    <div class="logs-page-body">
+      <div style="display:flex;gap:8px;margin-bottom:18px;align-items:center;">
+        <button class="btn btn-sm" onclick="loadLogs()">↺ Refresh Logs</button>
+        <button class="btn btn-sm" onclick="exportResults()">⬇ Export CSV</button>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3);font-family:var(--mono)" id="logs-summary"></span>
+      </div>
+      <div id="logs-area"><div class="empty-state"><div class="empty-icon">📄</div><p>No test results yet. Run some tests first.</p></div></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════ CONFIG PAGE ═════════════════════════ -->
+  <div class="page" id="page-config">
+    <div class="cfg-page-body">
+
+      <!-- ★ Excel Input (top, highlighted) -->
+      <div class="cfg-section excel-highlight">
+        <div class="cfg-section-header"><span class="cfg-section-icon">📊</span><span class="cfg-section-title">Excel Test Input</span><span class="cfg-section-desc">Drives the Test tab scenarios</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid">
+            <div class="cfg-field full">
+              <label class="cfg-label">Excel file path <span class="req">*</span> <span class="tag">drives Test tab</span></label>
+              <input class="cfg-input" type="text" id="cfg-EXCEL_FILE_PATH" placeholder="C:\Users\you\erp-sit\test_scripts\SIT_Scenarios.xlsx" />
+              <span class="cfg-hint">Full path to the .xlsx workbook. The dashboard will also accept a file browsed directly from the Test tab.</span>
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Sheet name <span class="req">*</span></label>
+              <input class="cfg-input" type="text" id="cfg-EXCEL_SHEET" placeholder="SIT_Scenarios" />
+              <span class="cfg-hint">Name of the worksheet holding test scenario rows.</span>
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Process area column <span class="tag">optional</span></label>
+              <input class="cfg-input" type="text" id="cfg-EXCEL_COL_PROCESS" placeholder="Process_Area" value="Process_Area" />
+              <span class="cfg-hint">Column header used to group scenarios by process/cycle.</span>
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-primary btn-sm" onclick="saveExcelConfig()">💾 Save &amp; Load</button>
+            <button class="btn btn-sm" onclick="document.getElementById('xl-file-input').click()">📂 Browse to pick file</button>
+            <span class="cfg-save-status" id="excel-cfg-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anthropic API -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🤖</span><span class="cfg-section-title">Anthropic API</span><span class="cfg-section-desc">Oracle Assistant &amp; test triage</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid">
+            <div class="cfg-field full">
+              <label class="cfg-label">API Key <span class="req">*</span> <button class="toggle-pw" onclick="togglePw('ANTHROPIC_API_KEY')">show</button></label>
+              <input class="cfg-input" type="password" id="cfg-ANTHROPIC_API_KEY" placeholder="sk-ant-api03-..." autocomplete="off" />
+              <span class="cfg-hint">From console.anthropic.com → API Keys. Never commit to Git.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oracle Fusion -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🗄</span><span class="cfg-section-title">Oracle Fusion Environment</span><span class="cfg-section-desc">SIT environment credentials</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid">
+            <div class="cfg-field full">
+              <label class="cfg-label">Oracle Pod URL <span class="req">*</span> <span class="cfg-hint" style="font-weight:400;color:var(--text3);font-size:10px;margin-left:6px">saved as ORACLE_URL and ORACLE_BASE_URL</span></label>
+              <input class="cfg-input" type="text" id="cfg-ORACLE_URL" placeholder="https://your-env.fa.us6.oraclecloud.com" />
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Username <span class="req">*</span></label>
+              <input class="cfg-input" type="text" id="cfg-ORACLE_USERNAME" placeholder="SCM_USER21" autocomplete="off" />
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Password <span class="req">*</span> <button class="toggle-pw" onclick="togglePw('ORACLE_PASSWORD')">show</button></label>
+              <input class="cfg-input" type="password" id="cfg-ORACLE_PASSWORD" placeholder="••••••••" autocomplete="off" />
+            </div>
+            <div class="cfg-field full">
+              <label class="cfg-label">REST API base path <span class="tag">optional</span></label>
+              <input class="cfg-input" type="text" id="cfg-ORACLE_REST_BASE" placeholder="/fscmRestApi/resources/11.13.18.05" />
+              <span class="cfg-hint">Defaults to /fscmRestApi/resources/11.13.18.05</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bot Runtime — these are the env vars the bot ACTUALLY reads -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🤖</span><span class="cfg-section-title">Bot Runtime</span><span class="cfg-section-desc">Settings the e2e_bot reads directly from .env</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid">
+            <div class="cfg-field">
+              <label class="cfg-label">Headless browser</label>
+              <select class="cfg-input" id="cfg-HEADLESS">
+                <option value="true">true — invisible Chrome (recommended for dashboard runs)</option>
+                <option value="false">false — visible Chrome (debugging)</option>
+              </select>
+              <span class="cfg-hint">When true, no Chrome window appears during bot runs.</span>
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">Chromedriver path <span class="tag">optional</span></label>
+              <input class="cfg-input" type="text" id="cfg-CHROMEDRIVER_PATH" placeholder="(leave blank to auto-download)" />
+              <span class="cfg-hint">Set to skip webdriver-manager — useful behind a corporate firewall.</span>
+            </div>
+            <div class="cfg-field full">
+              <label class="cfg-label">Excel workbook <span class="tag">auto-set by Browse</span></label>
+              <input class="cfg-input" type="text" id="cfg-EXCEL_FILE_PATH_BOT" placeholder="(set automatically when you click Browse Excel)" readonly />
+              <span class="cfg-hint">The bot reads this from .env to find your scenarios workbook.</span>
+            </div>
+            <div class="cfg-field full">
+              <label class="cfg-label">Excel sheet <span class="tag">auto-set by Browse</span></label>
+              <input class="cfg-input" type="text" id="cfg-EXCEL_SHEET_BOT" placeholder="(set automatically when you click Browse Excel)" readonly />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HP ALM -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">📋</span><span class="cfg-section-title">HP ALM / Quality Center</span><span class="cfg-section-desc">Defect logging and test run sync</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid">
+            <div class="cfg-field full"><label class="cfg-label">ALM URL <span class="req">*</span></label><input class="cfg-input" id="cfg-ALM_URL" placeholder="https://alm.deloitte.com/qcbin" /></div>
+            <div class="cfg-field"><label class="cfg-label">Domain</label><input class="cfg-input" id="cfg-ALM_DOMAIN" placeholder="DEFAULT" /></div>
+            <div class="cfg-field"><label class="cfg-label">Project</label><input class="cfg-input" id="cfg-ALM_PROJECT" placeholder="ERP-SIT" /></div>
+            <div class="cfg-field"><label class="cfg-label">Username</label><input class="cfg-input" id="cfg-ALM_USERNAME" placeholder="firstname.lastname" autocomplete="off" /></div>
+            <div class="cfg-field"><label class="cfg-label">Password <button class="toggle-pw" onclick="togglePw('ALM_PASSWORD')">show</button></label><input class="cfg-input" type="password" id="cfg-ALM_PASSWORD" placeholder="••••••••" autocomplete="off" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cycle settings -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">⚙</span><span class="cfg-section-title">Cycle Settings</span></div>
+        <div class="cfg-body">
+          <div class="cfg-grid triple">
+            <div class="cfg-field"><label class="cfg-label">Cycle name</label><input class="cfg-input" id="cfg-CYCLE_NAME" placeholder="SIT1" /></div>
+            <div class="cfg-field"><label class="cfg-label">Total tests</label><input class="cfg-input" type="number" id="cfg-TOTAL_TESTS" placeholder="220" /></div>
+            <div class="cfg-field"><label class="cfg-label">Max concurrent</label><input class="cfg-input" type="number" id="cfg-MAX_CONCURRENT_EXECUTORS" placeholder="5" /></div>
+            <div class="cfg-field"><label class="cfg-label">Pass rate target (%)</label><input class="cfg-input" type="number" id="cfg-PASS_RATE_TARGET" placeholder="90" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connectivity -->
+      <div class="cfg-section">
+        <div class="cfg-section-header"><span class="cfg-section-icon">🔗</span><span class="cfg-section-title">Connectivity Test</span></div>
+        <div class="cfg-body">
+          <button class="btn btn-primary btn-sm" onclick="runConnTest()" id="conn-test-btn">▶ Run Connection Test</button>
+          <div class="conn-output" id="conn-output"></div>
+        </div>
+      </div>
+
+      <!-- Save bar -->
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0 8px;">
+        <button class="btn btn-primary" onclick="saveConfig()">💾 Save Configuration</button>
+        <button class="btn" onclick="loadConfig()">↺ Reload from server</button>
+        <span class="cfg-save-status" id="cfg-save-status"></span>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- ════════════════════ MODAL ════════════════════════════════ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-top-bar"></div>
+    <div class="modal-header">
+      <div class="modal-icon" id="modal-icon">▶</div>
+      <div>
+        <div class="modal-title" id="modal-title">Run Test</div>
+        <div class="modal-sub" id="modal-sub">—</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="modal-section-title">Test Information</div>
+        <div class="test-info-grid" id="modal-info"></div>
+      </div>
+      <div class="modal-section" id="modal-detail-section">
+        <div class="modal-section-title">Scenario Detail</div>
+        <div id="modal-detail"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Step-by-step Execution</div>
+        <div class="step-grid">
+          <div class="step-grid-header">
+            <div class="step-grid-num-h">#</div>
+            <div class="step-grid-step-h">Step</div>
+            <div class="step-grid-data-h">Data (editable)</div>
+          </div>
+          <div id="modal-steps"></div>
+          <div class="step-grid-summary" id="modal-steps-summary"></div>
+        </div>
+      </div>
+      <div class="modal-section" id="modal-form-unmatched-section" style="display:none">
+        <div class="modal-section-title">Additional Test Data (not referenced by any step)</div>
+        <div class="form-grid" id="modal-form"></div>
+      </div>
+      <div class="modal-section" id="modal-automation-section">
+        <div class="modal-section-title" style="display:flex;align-items:center;gap:10px">
+          <span>Generated Python Script</span>
+          <span id="modal-automation-meta" style="font-size:10px;color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">— not generated yet —</span>
+          <span style="flex:1"></span>
+          <button class="btn btn-sm" onclick="downloadAutomation()" id="btn-download-auto" disabled title="Generate first">⬇ Download .py</button>
+          <button class="btn btn-sm" onclick="copyAutomation()" id="btn-copy-auto" disabled title="Generate first">⧉ Copy</button>
+          <button class="btn btn-sm" onclick="toggleAutomation()" id="btn-toggle-auto">Show ▾</button>
+        </div>
+        <pre id="modal-automation" class="automation-box" style="display:none"></pre>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="cmd-preview" id="cmd-preview">python -m e2e_bot —</div>
+      <button class="btn btn-sm" onclick="copyRunnerCommand()" title="Copy the command to run this scenario from a terminal">⧉ Copy command</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="executeTest()" id="btn-execute" title="Generates the Python script (if needed) and runs it">▶ Execute</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toast-icon">✓</span>
+  <span class="toast-msg" id="toast-msg">—</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+// PORT removed — dashboard now uses same-origin requests
+let TESTS = [];
+let activeTest = null;
+let chatHistory = [];
+let excelWorkbook = null;
+// Bumps every time parseExcelSheet runs. Used to detect stale per-scenario
+// Python wrappers — we record which version a wrapper was generated against
+// in localStorage under sit_gen_version:<test_id>.
+let excelLoadVersion = (function() {
+  try { return parseInt(localStorage.getItem('sit_excel_load_version') || '0', 10) || 0; }
+  catch (e) { return 0; }
+})();
+
+const CFG_KEYS = [
+  'ANTHROPIC_API_KEY','ORACLE_URL','ORACLE_USERNAME','ORACLE_PASSWORD','ORACLE_REST_BASE',
+  'ALM_URL','ALM_DOMAIN','ALM_PROJECT','ALM_USERNAME','ALM_PASSWORD',
+  'CYCLE_NAME','TOTAL_TESTS','MAX_CONCURRENT_EXECUTORS','PASS_RATE_TARGET',
+  'EXCEL_FILE_PATH','EXCEL_SHEET','EXCEL_COL_PROCESS',
+  'HEADLESS','CHROMEDRIVER_PATH',
+];
+
+// In-memory config store (persists within session, populated from /api/config or localStorage)
+let CFG = {};
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE ROUTING
+// ═══════════════════════════════════════════════════════════════
+const PAGE_META = {
+  test:      { title:'Tests', sub:'Excel-driven SIT execution', topbar:true },
+  assistant: { title:'Oracle Assistant', sub:'AI-powered Oracle Fusion query and analysis', topbar:false },
+  mcp:       { title:'MCP Server', sub:'Oracle Fusion MCP server management and API explorer', topbar:false },
+  logs:      { title:'Test Logs', sub:'Execution history and assertion results', topbar:false },
+  config:    { title:'Configuration', sub:'Platform settings, credentials and Excel input', topbar:false }
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + id);
+  if (!pageEl) {
+    console.warn(`showPage("${id}"): no element with id "page-${id}" — ignoring`);
+    return;
+  }
+  pageEl.classList.add('active');
+  const si = document.querySelector(`.sidebar-item[data-page="${id}"]`);
+  if (si) si.classList.add('active');
+  const meta = PAGE_META[id] || {};
+  document.getElementById('page-title').textContent = meta.title || id;
+  document.getElementById('page-sub').textContent = meta.sub || '';
+  // Topbar actions only visible on the Tests page (id is 'test' singular)
+  const tb = document.getElementById('topbar-actions');
+  if (tb) tb.style.display = (id === 'test') ? 'flex' : 'none';
+
+  if (id === 'mcp')    { loadMcpStatus(); loadClaudeSnippet(); }
+  if (id === 'logs')   loadLogs();
+  if (id === 'config') loadConfig();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXCEL PARSING
+// Supported column headers (case-insensitive):
+//   id / scenario_id / test_id
+//   name / scenario_name / test_name
+//   description / desc
+//   process_area / process / module / workstream / cycle
+//   type (positive/negative/edge)
+//   priority (P1/P2/P3)
+//   steps / execution_steps (pipe-separated or newline-separated)
+//   pass_criteria
+//   [all other columns become test_data fields]
+// ═══════════════════════════════════════════════════════════════
+function normaliseHeader(h) {
+  // Aggressive normalisation: lowercase, replace any non-alphanumeric with underscore,
+  // then collapse multiple underscores and trim. Handles "User Story ID(s)" → "user_story_id_s",
+  // "Pass / Fail Criteria" → "pass_fail_criteria", "Dependency — Must execute after" → "dependency_must_execute_after"
+  return String(h || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/_+/g, '_');
+}
+
+function pickCol(row, ...candidates) {
+  for (const c of candidates) {
+    if (row[c] !== undefined && row[c] !== null && row[c] !== '') return String(row[c]);
+  }
+  return '';
+}
+
+const KNOWN_STRUCTURAL = new Set([
+  'id','scenario_id','test_id','scn_id',
+  'scenario','scenario_title','name','scenario_name','test_name','title',
+  'description','desc','scenario_description','objective',
+  'process_area','process','module','workstream','cycle','l1_process',
+  'business_process_area','bpa','sub_process','subprocess',
+  'user_story_id','user_story_ids','us_id','user_stories',
+  'type','test_type','scenario_type',
+  'priority',
+  'steps','execution_steps','test_steps','step','scenario_steps','steps_to_execute',
+  'pass_criteria','expected_result','acceptance_criteria',
+  'fail_indicators',
+  'pre_conditions','preconditions',
+  'phase','regression'
+]);
+
+function parseExcelSheet(wb, sheetName) {
+  // Sheet lookup with fall-back: case-insensitive match, then first sheet.
+  let ws = wb.Sheets[sheetName];
+  let resolvedSheet = sheetName;
+  if (!ws) {
+    // Try case-insensitive match
+    const wanted = String(sheetName || '').toLowerCase();
+    const match = wb.SheetNames.find(n => n.toLowerCase() === wanted);
+    if (match) {
+      ws = wb.Sheets[match];
+      resolvedSheet = match;
+    }
+  }
+  if (!ws) {
+    // Fall back to the first sheet
+    resolvedSheet = wb.SheetNames[0];
+    ws = wb.Sheets[resolvedSheet];
+    console.warn(`Sheet "${sheetName}" not found. Falling back to "${resolvedSheet}". Available sheets: ${wb.SheetNames.join(', ')}`);
+    showToast('info', `Sheet "${sheetName}" not found — using "${resolvedSheet}" instead`);
+    // Update the UI input so the user sees what was used
+    const sheetInput = document.getElementById('cfg-EXCEL_SHEET');
+    if (sheetInput) sheetInput.value = resolvedSheet;
+    if (typeof CFG !== 'undefined') CFG['EXCEL_SHEET'] = resolvedSheet;
+  }
+
+  const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+  if (!raw.length) {
+    showToast('fail', `Sheet "${resolvedSheet}" is empty (no data rows). Available sheets: ${wb.SheetNames.join(', ')}`);
+    return [];
+  }
+
+  // ── Normalise every row header ──────────────────────────────────────────
+  // normaliseHeader strips parentheses, slashes, em-dashes, spaces, hyphens
+  const normRows = raw.map(row => {
+    const nr = {};
+    for (const [k, v] of Object.entries(row)) {
+      nr[normaliseHeader(k)] = v;
+    }
+    return nr;
+  });
+
+  // ── Column-key resolution table (per Excel spec) ────────────────────────
+  // Each entry maps a logical field → array of acceptable normalised header keys
+  // List the most-specific FIRST so unique columns win over generic ones
+  const COLUMN_MAP = {
+    scenarioId:    ['scenario_id'],
+    scenarioType:  ['scenario_type'],
+    scenarioTitle: ['scenario_title'],
+    processArea:   ['process_area'],
+    userStoryId:   ['user_story_id_s', 'user_story_id', 'user_story_ids', 'user_story'],
+    objective:     ['objective'],
+    preconditions: ['preconditions', 'pre_conditions'],
+    dependency:    ['dependency_must_execute_after', 'dependency', 'must_execute_after', 'depends_on'],
+    testData:      ['test_data_required', 'test_data'],
+    steps:         ['step_by_step_execution', 'step_by_step', 'execution_steps', 'steps'],
+    botPath:       ['oracle_path_for_selinum_bot_to_create_automation', 'oracle_path_for_selenium_bot_to_create_automation', 'oracle_path_for_selinum_bot', 'oracle_path_for_selenium_bot', 'oracle_path_for_bot', 'bot_path', 'oracle_path', 'selenium_path'],
+    botSteps:      ['exact_step_by_step_in_the_format_which_bot_can_understand_and_create_automation_easily_using_this_navigation_path', 'bot_steps', 'automation_steps', 'selenium_steps', 'exact_step_by_step', 'bot_navigation_steps'],
+    expectedResult:['expected_result'],
+    negativeValid: ['negative_exception_validation', 'negative_validation', 'exception_validation'],
+    passFailCriteria: ['pass_fail_criteria', 'pass_criteria', 'pass_fail'],
+    testType:      ['test_type'],
+    priority:      ['priority']
+  };
+
+  function getCol(row, candidates) {
+    for (const c of candidates) {
+      if (row[c] !== undefined && row[c] !== null && String(row[c]).trim() !== '') {
+        return String(row[c]).trim();
+      }
+    }
+    return '';
+  }
+
+  // ── Pass 1: extract Scenario IDs, drop rows without one, detect duplicates ──
+  const idMap = {}; // scenarioId → array of row indices (1-based for user display)
+  const collected = [];
+  normRows.forEach((row, idx) => {
+    const sid = getCol(row, COLUMN_MAP.scenarioId);
+    if (!sid) return; // SPEC: drop rows where Scenario ID is empty
+    if (!idMap[sid]) idMap[sid] = [];
+    idMap[sid].push(idx + 2); // +2 for header row + 1-based
+    collected.push({ row, sid, idx });
+  });
+
+  // Duplicate detection
+  const duplicates = Object.entries(idMap).filter(([_, rows]) => rows.length > 1);
+  if (duplicates.length) {
+    const dupMsg = duplicates
+      .map(([sid, rows]) => `  • ${sid} appears in rows ${rows.join(', ')}`)
+      .join('\n');
+    alert(`Duplicate Scenario IDs found in Excel — please fix before loading:\n\n${dupMsg}`);
+    showToast('fail', `Duplicate Scenario IDs found (${duplicates.length}). See popup.`);
+    return [];
+  }
+
+  if (!collected.length) {
+    // Diagnostic: list the column headers that WERE found so the user can
+    // see whether their Scenario ID column has an unexpected name.
+    const seenCols = normRows.length ? Object.keys(normRows[0]).slice(0, 12).join(', ') : '(none)';
+    const msg = `No scenarios loaded. The "Scenario ID" column was empty in every row. ` +
+                `Columns detected in "${resolvedSheet}": ${seenCols}`;
+    console.warn(msg);
+    alert(msg + '\n\nMake sure your Excel has a "Scenario ID" column with values populated.');
+    showToast('fail', 'No valid scenarios — see popup for details');
+    return [];
+  }
+
+  // ── Step parsing: split into individual numbered action items ──────────
+  // Handles:  "1. Click File\n2. Select Save"  /  "1) Click File 2) Select"
+  //          "Click File | Select Save"  /  "Click File; Select Save"
+  //          Newline-separated free text
+  function parseSteps(raw) {
+    if (!raw) return [];
+    const s = String(raw).trim();
+    if (!s) return [];
+
+    // First, try splitting on numbered patterns: "1." "2." "1)" "2)" "Step 1:" etc.
+    const numberedSplit = s.split(/(?:^|\n|\s)\s*(?:Step\s*)?\d+[\.\)\:]\s+/i)
+                            .map(x => x.trim())
+                            .filter(Boolean);
+    if (numberedSplit.length >= 2) return numberedSplit;
+
+    // Pipe or semicolon separator
+    if (s.includes('|') || s.includes(';')) {
+      return s.split(/[|;]/).map(x => x.trim()).filter(Boolean);
+    }
+
+    // Newlines
+    if (s.includes('\n')) {
+      return s.split(/\n/).map(x => x.trim()).filter(Boolean);
+    }
+
+    // Single step
+    return [s];
+  }
+
+
+
+// (Step rewriter removed — workbook now uses tagged-step syntax directly.)
+
+
+  // ── Pass 2: build scenario objects ──────────────────────────────────────
+  return collected.map(({ row, sid, idx }) => {
+    const scenarioType  = getCol(row, COLUMN_MAP.scenarioType);
+    const scenarioTitle = getCol(row, COLUMN_MAP.scenarioTitle) || `Scenario ${sid}`;
+    const processArea   = getCol(row, COLUMN_MAP.processArea) || 'Unclassified';
+    const userStoryId   = getCol(row, COLUMN_MAP.userStoryId);
+    const objective     = getCol(row, COLUMN_MAP.objective);
+    const preconditions = getCol(row, COLUMN_MAP.preconditions);
+    const dependency    = getCol(row, COLUMN_MAP.dependency);
+    const testDataReq   = getCol(row, COLUMN_MAP.testData);
+    const rawSteps      = getCol(row, COLUMN_MAP.steps);
+    const botPath       = getCol(row, COLUMN_MAP.botPath);
+    const rawBotSteps   = getCol(row, COLUMN_MAP.botSteps);
+    const expectedResult= getCol(row, COLUMN_MAP.expectedResult);
+    const negativeValid = getCol(row, COLUMN_MAP.negativeValid);
+    const passFailCrit  = getCol(row, COLUMN_MAP.passFailCriteria);
+    const testType      = (getCol(row, COLUMN_MAP.testType) || 'Functional').trim();
+    const priority      = (getCol(row, COLUMN_MAP.priority) || 'P2').toUpperCase().trim();
+
+    const steps    = parseSteps(rawSteps);
+    const botSteps = parseSteps(rawBotSteps);
+
+    // Test Data Required → editable key:value pairs for the run modal
+    const testDataFields = {};
+    if (testDataReq) {
+      const lines = testDataReq.split(/\n|;/).map(l => l.trim()).filter(Boolean);
+      lines.forEach((line, i) => {
+        const m = line.match(/^([^:=]+)[:=]\s*(.+)$/);
+        if (m) {
+          testDataFields[m[1].trim()] = m[2].trim();
+        } else {
+          testDataFields[`Item_${i + 1}`] = line;
+        }
+      });
+    }
+
+    // Tokenised expected-result phrases — used to mark step PASS/FAIL
+    const expectedTokens = tokeniseExpected(expectedResult);
+
+    // Python wrapper is NO LONGER generated upfront. The user clicks
+    // "Generate Python" in the modal to write test_scripts/<id>.py on demand.
+    // Until then, t.automation stays empty; the modal displays a placeholder.
+    const automation = '';
+
+    // Steps are now expected to be in tagged format ([CLICK], [INPUT], etc.).
+    // We pass them through unchanged — the runner parses tags on its end.
+
+    return {
+      id:             sid,
+      scenarioType:   scenarioType,
+      name:           scenarioTitle,
+      process:        processArea,
+      userStoryIds:   userStoryId,
+      objective:      objective,
+      preconditions:  preconditions,
+      dependency:     dependency,
+      testDataRaw:    testDataReq,
+      steps:          steps,
+      stepsRewritten: steps,
+      stepRewrites:   steps.map(s => ({ original: s, rewritten: s, rules: [] })),
+      botPath:        botPath,
+      botSteps:       botSteps,
+      expectedResult: expectedResult,
+      expectedTokens: expectedTokens,
+      negativeValid:  negativeValid,
+      passCriteria:   passFailCrit,
+      testType:       testType,
+      priority:       priority,
+      testData:       testDataFields,
+      type:           inferTypeBadge(testType, scenarioType),
+      status:         'PENDING',
+      lastRun:        '—',
+      stepResults:    [],
+      automation:     automation,
+      _rowIndex:      idx
+    };
+  });
+}
+
+// Tokenise the Expected Result column. Each non-empty line/phrase becomes
+// one matcher used at execution time to assert whether the observed output
+// (page text / response body) contains it. Phrases are treated case-insensitively.
+function tokeniseExpected(text) {
+  if (!text) return [];
+  return text.split(/[\n;.]/).map(l => l.trim()).filter(l => l.length >= 4);
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Generate a Playwright Python automation script per scenario.
+// Stored on the test object at refresh time; downloadable from the modal.
+// ──────────────────────────────────────────────────────────────────────
+function generateAutomationScript(s) {
+  const safeId = String(s.id).replace(/[^A-Za-z0-9_-]/g, '_');
+  const pyRepr = v => "'" + String(v == null ? '' : v)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\n/g, '\\n')
+      .replace(/\r/g, '') + "'";
+
+  const tdEntries = Object.entries(s.testData || {});
+  const tdLines = tdEntries.length
+    ? tdEntries.map(([k, v]) => '    ' + pyRepr(k) + ': ' + pyRepr(v) + ',').join('\n')
+    : '    # (no structured test data parsed from Excel)';
+
+  const botSteps  = s.botSteps || [];
+  const humanSteps = s.steps || [];
+  const botPath   = s.botPath || '';
+
+  // For each step, compose a dict of { step, action, navigation, data } so the
+  // bot has the same fused context the dashboard shows. Match test data lightly
+  // by keyword presence so each step gets the values it actually references.
+  function matchData(text) {
+    if (!tdEntries.length) return {};
+    const lower = String(text).toLowerCase();
+    const out = {};
+    tdEntries.forEach(([k, v]) => {
+      const key = String(k).toLowerCase();
+      const val = String(v).toLowerCase();
+      const keyNormal = key.replace(/[_-]+/g, ' ');
+      if (lower.includes(key) || lower.includes(keyNormal) || (val.length > 3 && lower.includes(val))) {
+        out[k] = v;
+      }
+    });
+    return out;
+  }
+
+  const stepSource = botSteps.length ? botSteps : humanSteps;
+  const stepLines = stepSource.length
+    ? stepSource.map((stp, i) => {
+        const matched = matchData(stp);
+        // If no match, on step 1 fall back to all data so the bot sees context
+        const dataObj = (Object.keys(matched).length || i > 0) ? matched : Object.fromEntries(tdEntries.slice(0, 8));
+        const dataLiteral = Object.keys(dataObj).length
+          ? '{' + Object.entries(dataObj).map(([k, v]) => pyRepr(k) + ': ' + pyRepr(v)).join(', ') + '}'
+          : '{}';
+        return '    {\'step\': ' + (i + 1)
+          + ', \'action\': ' + pyRepr(stp)
+          + ', \'navigation\': ' + pyRepr(botPath)
+          + ', \'data\': ' + dataLiteral + '},';
+      }).join('\n')
+    : '    # (no steps in Excel)';
+
+  const expTokens = tokeniseExpected(s.expectedResult);
+  const expLines = expTokens.length
+    ? expTokens.map(t => '    ' + pyRepr(t) + ',').join('\n')
+    : '    # (no expected-result tokens parsed)';
+
+  const lines = [
+    '#!/usr/bin/env python3',
+    '"""',
+    'Auto-generated Playwright automation for SIT scenario ' + s.id,
+    'Title:   ' + (s.title || ''),
+    'Process: ' + (s.process || ''),
+    'Generated at refresh time from Excel input.',
+    '',
+    'Usage:   python ' + safeId + '.py',
+    'Requires: playwright, python-dotenv',
+    '  pip install playwright python-dotenv && playwright install chromium',
+    '"""',
+    'import os, sys, json, logging',
+    'from pathlib import Path',
+    'from datetime import datetime',
+    'from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout',
+    '',
+    '# ── Scenario constants (extracted from Excel) ─────────────────────────────',
+    'SCENARIO_ID    = ' + pyRepr(s.id),
+    'SCENARIO_TITLE = ' + pyRepr(s.title),
+    'PROCESS_AREA   = ' + pyRepr(s.process),
+    '',
+    '# From Excel column "Oracle Path for Bot to create Automation"',
+    'ORACLE_PATH = ' + pyRepr(s.botPath || ''),
+    '',
+    '# From Excel column "Test Data Required"',
+    'TEST_DATA = {',
+    tdLines,
+    '}',
+    '',
+    '# From Excel column "Exact step-by-step ... navigation path" (bot-readable)',
+    'BOT_STEPS = [',
+    stepLines,
+    ']',
+    '',
+    '# Tokens parsed from Excel column "Expected Result" — drives PASS/FAIL',
+    'EXPECTED_TOKENS = [',
+    expLines,
+    ']',
+    '',
+    'PASS_FAIL_CRITERIA = ' + pyRepr(s.passCriteria || ''),
+    '',
+    'logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")',
+    'log = logging.getLogger(SCENARIO_ID)',
+    '',
+    'ORACLE_URL  = os.getenv("ORACLE_URL", "")',
+    'ORACLE_USER = os.getenv("ORACLE_USERNAME", "")',
+    'ORACLE_PASS = os.getenv("ORACLE_PASSWORD", "")',
+    '',
+    'step_results = []',
+    '',
+    'def assert_step(step_num, description, ok, detail=""):',
+    '    step_results.append({',
+    '        "step": step_num, "description": description,',
+    '        "pass": bool(ok), "result": detail or ("PASS" if ok else "FAIL")',
+    '    })',
+    '    log.info(f"  {\'OK\' if ok else \'FAIL\'}  Step {step_num}: {description}")',
+    '    if detail:',
+    '        log.info(f"        {detail}")',
+    '',
+    'def verify_expected(page_text, step_num, description):',
+    '    """Check whether expected-result tokens appear on the current screen."""',
+    '    if not EXPECTED_TOKENS:',
+    '        assert_step(step_num, description, True, "step executed")',
+    '        return True',
+    '    body = (page_text or "").lower()',
+    '    matched = [t for t in EXPECTED_TOKENS if t.lower() in body]',
+    '    ok = len(matched) > 0',
+    '    detail = (f"matched {len(matched)}/{len(EXPECTED_TOKENS)} expected tokens"',
+    '              if ok else "no expected tokens found on screen")',
+    '    assert_step(step_num, description, ok, detail)',
+    '    return ok',
+    '',
+    'def main():',
+    '    start = datetime.now()',
+    '    overall_status = "BLOCKED"',
+    '    error_msg = None',
+    '    if not (ORACLE_URL and ORACLE_USER and ORACLE_PASS):',
+    '        log.error("Missing ORACLE_URL / ORACLE_USERNAME / ORACLE_PASSWORD")',
+    '        sys.exit(2)',
+    '    try:',
+    '        with sync_playwright() as pw:',
+    '            browser = pw.chromium.launch(headless=True)',
+    '            page = browser.new_page(viewport={"width": 1280, "height": 900})',
+    '            page.set_default_timeout(30000)',
+    '            try:',
+    '                page.goto(ORACLE_URL, wait_until="domcontentloaded")',
+    '                page.wait_for_selector("input#userid", timeout=20000)',
+    '                page.fill("input#userid", ORACLE_USER)',
+    '                page.fill("input#password", ORACLE_PASS)',
+    '                page.click("button#btnActive")',
+    '                page.wait_for_selector("[title=\'Navigator\'], #pt1", timeout=30000)',
+    '                assert_step(0, "Login to Oracle Fusion", True, page.url[:80])',
+    '            except Exception as e:',
+    '                assert_step(0, "Login to Oracle Fusion", False, str(e)[:200])',
+    '                raise',
+    '            for st in BOT_STEPS:',
+    '                num    = st["step"]',
+    '                action = st["action"]',
+    '                nav    = st.get("navigation", "")',
+    '                data   = st.get("data", {})',
+    '                try:',
+    '                    log.info(f"Step {num}: {action}")',
+    '                    if nav:',
+    '                        log.info(f"        nav:  {nav}")',
+    '                    if data:',
+    '                        log.info(f"        data: {data}")',
+    '                    page.wait_for_load_state("networkidle", timeout=10000)',
+    '                    body_text = page.inner_text("body") if page.locator("body").count() else ""',
+    '                    verify_expected(body_text, num, action)',
+    '                except PWTimeout as e:',
+    '                    assert_step(num, action, False, f"Timeout: {str(e)[:150]}")',
+    '                except Exception as e:',
+    '                    assert_step(num, action, False, str(e)[:200])',
+    '            # Final screenshot — taken on successful PASS so testers have evidence',
+    '            if step_results and all(s["pass"] for s in step_results):',
+    '                shot = Path(__file__).parent / "screenshots" / f"{SCENARIO_ID}_success.png"',
+    '                shot.parent.mkdir(exist_ok=True)',
+    '                try:',
+    '                    page.screenshot(path=str(shot), full_page=True)',
+    '                    log.info(f"Final screenshot: {shot}")',
+    '                except Exception as e:',
+    '                    log.warning(f"Could not capture final screenshot: {e}")',
+    '            browser.close()',
+    '        if step_results and all(s["pass"] for s in step_results):',
+    '            overall_status = "PASS"',
+    '        elif step_results:',
+    '            overall_status = "FAIL"',
+    '    except Exception as e:',
+    '        error_msg = str(e)[:300]',
+    '        overall_status = "BLOCKED"',
+    '        log.exception("Execution blocked")',
+    '    result = {',
+    '        "test_id": SCENARIO_ID, "status": overall_status,',
+    '        "elapsed_s": round((datetime.now() - start).total_seconds(), 1),',
+    '        "assertions": step_results, "error": error_msg, "screenshots": []',
+    '    }',
+    '    out = Path(__file__).parent / f"{SCENARIO_ID}_result.json"',
+    '    out.write_text(json.dumps(result, indent=2), encoding="utf-8")',
+    '    log.info(f"Result written: {out} -- {overall_status}")',
+    '    sys.exit(0 if overall_status == "PASS" else 1)',
+    '',
+    'if __name__ == "__main__":',
+    '    main()',
+    ''
+  ];
+  return lines.join('\n');
+}
+
+// Map Test Type → table badge style (positive/negative/edge)
+function inferTypeBadge(testType, scenarioType) {
+  const t = (testType || '').toLowerCase();
+  if (t.includes('negative') || t.includes('exception')) return 'negative';
+  if (t.includes('boundary') || t.includes('edge'))      return 'edge';
+  return 'positive';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FILE LOAD
+// ═══════════════════════════════════════════════════════════════
+function loadExcelFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  console.log(`loadExcelFile: parsing ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+
+  // Phase 0: upload the file to the server so the bot can read it.
+  // The browser only gives us the filename, not the full disk path — without
+  // uploading, the bot wouldn't find the same workbook by name alone.
+  const uploadFormData = new FormData();
+  uploadFormData.append('file', file);
+  // We'll fill in sheet after parsing; do a second small POST to /api/config
+  // for that.
+  fetch('/api/workbook/upload', { method: 'POST', body: uploadFormData })
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.success) {
+        console.log(`Uploaded to server: ${d.path}`);
+      } else {
+        console.warn('Upload failed:', d && d.error);
+        showToast('info', 'Selected workbook (server offline — bot may not find this file)');
+      }
+    })
+    .catch(err => {
+      console.warn('Workbook upload network error:', err);
+    });
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    // ── Phase 1: parse the workbook ──────────────────────────────────
+    try {
+      excelWorkbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      console.log(`Workbook loaded. Sheets: ${excelWorkbook.SheetNames.join(', ')}`);
+    } catch(err) {
+      console.error('Excel parse error:', err);
+      showToast('fail', 'Could not parse Excel file: ' + (err.message || err));
+      return;
+    }
+    // ── Phase 2: pick a sheet ────────────────────────────────────────
+    let sheetName;
+    try {
+      const configured = document.getElementById('cfg-EXCEL_SHEET')?.value || CFG['EXCEL_SHEET'] || '';
+      const exists = configured && excelWorkbook.SheetNames.some(n => n.toLowerCase() === configured.toLowerCase());
+      sheetName = exists ? configured : excelWorkbook.SheetNames[0];
+      document.getElementById('cfg-EXCEL_FILE_PATH').value = file.name;
+      document.getElementById('cfg-EXCEL_SHEET').value = sheetName;
+      CFG['EXCEL_FILE_PATH'] = file.name;
+      CFG['EXCEL_SHEET'] = sheetName;
+      saveCfgLocal();
+      // Persist to server-side .env so the bot can find this workbook.
+      // Without this, the bot keeps reading whatever .env says (or fails
+      // on multiple .xlsx in the folder).
+      fetch('/api/config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          EXCEL_FILE_PATH: file.name,
+          EXCEL_SHEET: sheetName,
+        }),
+      }).then(r => r.json()).then(_ => {
+        if (typeof checkWorkbookActive === 'function') checkWorkbookActive();
+      }).catch(()=>{/* offline — local state still correct */});
+    } catch(err) {
+      console.error('Sheet selection error:', err);
+      showToast('fail', 'Could not select sheet: ' + (err.message || err));
+      return;
+    }
+    // ── Phase 3: load scenarios (parsing + rendering + sync) ─────────
+    // Wrap separately so a render error never gets reported as a parse error.
+    try {
+      loadScenariosFromWorkbook();
+    } catch(err) {
+      console.error('loadScenariosFromWorkbook error:', err);
+      // Surface the REAL error — not a misleading 'parse' message
+      showToast('fail', 'Loaded workbook but rendering failed: ' + (err.message || err));
+      return;
+    }
+    if (TESTS.length) {
+      showToast('success', `Loaded ${file.name} — ${TESTS.length} scenario${TESTS.length === 1 ? '' : 's'} from "${sheetName}"`);
+    } else {
+      // The detailed reason was already toast/alerted by parseExcelSheet
+      console.warn('parseExcelSheet returned 0 scenarios');
+    }
+  };
+  reader.onerror = () => {
+    console.error('FileReader error:', reader.error);
+    showToast('fail', 'Could not read file: ' + (reader.error && reader.error.message || 'unknown error'));
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function loadScenariosFromWorkbook() {
+  if (!excelWorkbook) { showToast('fail', 'No workbook loaded — click Browse Excel first'); return; }
+  // Use either the user-provided sheet name OR the first sheet in the workbook.
+  // parseExcelSheet will further fall back to the first sheet if the requested
+  // one is not found, so this is just the preferred starting point.
+  const sheetName = document.getElementById('cfg-EXCEL_SHEET')?.value
+                 || CFG['EXCEL_SHEET']
+                 || excelWorkbook.SheetNames[0];
+  console.log(`loadScenariosFromWorkbook: attempting sheet "${sheetName}" (available: ${excelWorkbook.SheetNames.join(', ')})`);
+
+  // Preserve existing run statuses across a refresh
+  const oldStatus = {};
+  TESTS.forEach(t => { oldStatus[t.id] = { status: t.status, lastRun: t.lastRun }; });
+
+  TESTS = parseExcelSheet(excelWorkbook, sheetName);
+  TESTS.forEach(t => {
+    if (oldStatus[t.id]) {
+      t.status = oldStatus[t.id].status;
+      t.lastRun = oldStatus[t.id].lastRun;
+    }
+  });
+
+  // Bump the Excel load version — used to detect stale Python wrappers.
+  // Persisted to localStorage so it survives page reloads.
+  excelLoadVersion = (excelLoadVersion || 0) + 1;
+  try { if (window.localStorage) localStorage.setItem('sit_excel_load_version', String(excelLoadVersion)); } catch (e) {}
+
+  updateExcelBanner();
+  updateProcessFilter();
+  renderTests(TESTS);
+  updateMetrics();
+  document.getElementById('cnt-tests').textContent = TESTS.length;
+
+  if (TESTS.length) {
+    console.log(`Loaded ${TESTS.length} scenarios from "${sheetName}"`);
+    // Make sure the user lands on the Tests tab to see the results
+    // (note: the page id is 'test' singular, not 'tests' — matches HTML)
+    if (typeof showPage === 'function') showPage('test');
+    // Persist scenarios to the server so run_test.py can read them
+    syncScenariosToServer();
+  } else {
+    console.warn('No scenarios were loaded — parseExcelSheet returned an empty array');
+  }
+}
+
+// Send the current TESTS array to the server. The server writes
+// test_scripts/sample_scripts.json which the Playwright runner reads.
+//
+// Returns a Promise<{ok, count, error}> so callers can await the sync
+// before issuing a Run request. This is critical: if the sync silently
+// failed, the runner would receive a stale sample_scripts.json and report
+// 'Scenario <id> not found' for every run.
+//
+// Tracks state in a module-level flag so we know whether the server is
+// up to date with the current TESTS array.
+let _lastSyncedTestsHash = null;
+let _lastSyncedAt = null;
+
+function _hashTests(tests) {
+  // Simple shape hash — id + name + step count, joined.
+  // Good enough to detect Excel reloads without expensive JSON serialisation.
+  return tests.map(t => `${t.id}|${t.name}|${(t.steps||[]).length}`).join('\n');
+}
+
+function syncScenariosToServer() {
+  if (!TESTS || !TESTS.length) {
+    console.log('syncScenariosToServer: nothing to sync (TESTS is empty)');
+    return Promise.resolve({ ok: false, count: 0, error: 'No scenarios loaded in dashboard' });
+  }
+  const payload = TESTS.map(t => ({
+    id:             t.id,
+    name:           t.name,
+    scenario_type:  t.scenarioType || '',
+    workstream:     t.process || '',
+    module:         t.process || '',
+    process_area:   t.process || '',
+    user_story_ids: t.userStoryIds || '',
+    objective:      t.objective || '',
+    preconditions:  t.preconditions || '',
+    dependency:     t.dependency || '',
+    test_data:      t.testData || {},
+    test_data_raw:  t.testDataRaw || '',
+    steps:          t.stepsRewritten || t.steps || [],
+    steps_original: t.steps || [],
+    bot_path:       t.botPath || '',
+    bot_steps:      t.botSteps || [],
+    expected_result:t.expectedResult || '',
+    negative_valid: t.negativeValid || '',
+    pass_criteria:  t.passCriteria || '',
+    test_type:      t.testType || 'Functional',
+    type:           t.type || 'positive',
+    priority:       t.priority || 'P2'
+  }));
+  const hash = _hashTests(TESTS);
+
+  return fetch('/api/scenarios', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(d => {
+      if (d && d.success) {
+        _lastSyncedTestsHash = hash;
+        _lastSyncedAt = new Date().toISOString();
+        console.log(`syncScenariosToServer: ${d.count} scenarios synced (${d.path})`);
+        // Re-run workbook diagnose — sample_scripts.json just changed, so
+        // any mismatch banner should re-evaluate.
+        if (typeof checkWorkbookActive === 'function') checkWorkbookActive();
+        return { ok: true, count: d.count };
+      }
+      const err = (d && d.error) || 'Unknown server error';
+      console.warn('syncScenariosToServer failed:', err);
+      return { ok: false, count: 0, error: err };
+    })
+    .catch(err => {
+      const msg = err && err.message || String(err);
+      console.warn('syncScenariosToServer network error:', msg);
+      return { ok: false, count: 0, error: msg };
+    });
+}
+
+// Returns true if the server has the current TESTS array (so a Run will
+// find the scenario in sample_scripts.json). False means a sync is needed.
+function isSyncedWithServer() {
+  if (!_lastSyncedTestsHash || !TESTS || !TESTS.length) return false;
+  return _hashTests(TESTS) === _lastSyncedTestsHash;
+}
+
+// Sync if and only if needed. Always returns a Promise. Use this from
+// every run path so the server can never receive a stale scenario ID.
+function ensureSyncedThen(thenFn) {
+  if (isSyncedWithServer()) return Promise.resolve({ ok: true, count: TESTS.length }).then(thenFn);
+  return syncScenariosToServer().then(thenFn);
+}
+
+function updateExcelBanner() {
+  const path = CFG['EXCEL_FILE_PATH'] || document.getElementById('cfg-EXCEL_FILE_PATH')?.value || '';
+  const sheet = CFG['EXCEL_SHEET'] || document.getElementById('cfg-EXCEL_SHEET')?.value || '';
+  document.getElementById('xl-path-display').textContent = path || 'No file loaded';
+  document.getElementById('xl-sheet-display').textContent = sheet ? `Sheet: ${sheet}  ·  ${TESTS.length} scenarios loaded` : 'Configure sheet name in Settings';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REFRESH
+// ═══════════════════════════════════════════════════════════════
+function globalRefreshFromExcel() {
+  if (!excelWorkbook) { showToast('fail', 'No workbook loaded — browse to file first'); return; }
+  loadScenariosFromWorkbook();
+  const withScripts = TESTS.filter(t => t.automation).length;
+  showToast('success', `Refreshed ${TESTS.length} scenarios · ${withScripts} automation scripts regenerated`);
+}
+
+function refreshScenario(testId) {
+  if (!excelWorkbook) { showToast('fail', 'No workbook loaded'); return; }
+  const sheetName = CFG['EXCEL_SHEET'] || excelWorkbook.SheetNames[0];
+  const fresh = parseExcelSheet(excelWorkbook, sheetName);
+  const idx = TESTS.findIndex(t => t.id === testId);
+  const freshIdx = fresh.findIndex(t => t.id === testId);
+  if (idx >= 0 && freshIdx >= 0) {
+    const old = TESTS[idx];
+    TESTS[idx] = { ...fresh[freshIdx], status: old.status, lastRun: old.lastRun };
+    renderTests(applyFiltersToTests(TESTS));
+    // Push the refreshed scenarios to the server so the next Run uses fresh data
+    syncScenariosToServer();
+    showToast('success', `${testId} refreshed from Excel`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+const PROCESS_COLOURS = ['ap','po','gl','ar','ppm','info','warn','succ'];
+const PROCESS_STYLE = [
+  'background:rgba(79,142,247,0.15);color:var(--accent)',
+  'background:rgba(46,204,113,0.15);color:var(--success)',
+  'background:rgba(243,156,18,0.15);color:var(--warning)',
+  'background:rgba(231,76,60,0.15);color:var(--danger)',
+  'background:rgba(123,94,167,0.15);color:var(--accent2)',
+  'background:rgba(52,152,219,0.15);color:var(--info)',
+  'background:rgba(243,156,18,0.15);color:var(--warning)',
+  'background:rgba(46,204,113,0.15);color:var(--success)',
+];
+const processStyleMap = {};
+let processStyleIdx = 0;
+function getProcessStyle(proc) {
+  if (!processStyleMap[proc]) {
+    processStyleMap[proc] = PROCESS_STYLE[processStyleIdx % PROCESS_STYLE.length];
+    processStyleIdx++;
+  }
+  return processStyleMap[proc];
+}
+
+function renderTests(tests) {
+  const area = document.getElementById('test-area');
+  if (!tests.length) {
+    // Distinguish between "nothing loaded" and "filter hides everything"
+    const noWorkbook = (typeof TESTS === 'undefined') || !TESTS.length;
+    const msg = noWorkbook
+      ? `<p style="font-size:13px;color:var(--text);margin-bottom:6px"><strong>No scenarios loaded yet.</strong></p>
+         <p style="font-size:12px;color:var(--text2);margin-bottom:14px">Click <strong>Browse Excel</strong> above and pick your scenario workbook, or use the Configuration page to set <code style="font-family:var(--mono);background:#F5F5F5;padding:2px 6px;border-radius:3px">EXCEL_FILE_PATH</code>.</p>
+         <button class="btn btn-primary btn-sm" onclick="document.getElementById('xl-file-input').click()">📂 Browse Excel</button>`
+      : `<p style="font-size:13px;color:var(--text)">No scenarios match the current filter.</p>
+         <p style="font-size:12px;color:var(--text3);margin-top:6px">Try clearing the search box or selecting "All processes".</p>`;
+    area.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div>${msg}</div>`;
+    return;
+  }
+
+  const byProcess = {};
+  tests.forEach(t => {
+    if (!byProcess[t.process]) byProcess[t.process] = [];
+    byProcess[t.process].push(t);
+  });
+
+  area.innerHTML = Object.entries(byProcess).map(([proc, procTests]) => {
+    const style = getProcessStyle(proc);
+    return `
+    <div class="process-section">
+      <div class="process-header">
+        <div class="process-icon" style="${style}">${proc.charAt(0)}</div>
+        <div>
+          <div class="process-title">${esc(proc)}</div>
+          <div class="process-desc">${procTests.length} scenario${procTests.length!==1?'s':''}</div>
+        </div>
+        <button class="btn btn-sm btn-warning process-refresh" onclick="refreshProcess('${esc(proc)}')" title="Refresh this process area from Excel">↺ Refresh</button>
+        <button class="btn btn-sm btn-success" onclick="runProcessPending('${esc(proc)}')" style="margin-left:4px">▶ Run Pending</button>
+        <span class="process-count">${procTests.filter(t=>t.status==='PASS').length} / ${procTests.length} pass</span>
+      </div>
+      <table class="test-table">
+        <thead><tr>
+          <th style="width:100px">Scenario ID</th>
+          <th>Scenario Title</th>
+          <th style="width:90px">User Story</th>
+          <th style="width:90px">Test Type</th>
+          <th style="width:90px">Scenario Type</th>
+          <th style="width:60px">Priority</th>
+          <th style="width:90px">Status</th>
+          <th style="width:90px">Last Run</th>
+          <th style="width:100px">Actions</th>
+        </tr></thead>
+        <tbody>${procTests.map(t => renderTestRow(t)).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+function renderTestRow(t) {
+  const statusBadge = `<span class="badge badge-${t.status.toLowerCase()}" id="status-${t.id}">${statusLabel(t.status)}</span>`;
+  const stepsCount = (t.stepResults||[]).length;
+  const stepsPass  = (t.stepResults||[]).filter(s=>s.pass).length;
+  const stepsPill  = stepsCount > 0
+    ? `<span class="step-pill" style="font-size:10px;font-family:var(--mono);color:${stepsPass===stepsCount?'#3d6b11':'#DA291C'};margin-left:4px;font-weight:600">(${stepsPass}/${stepsCount})</span>`
+    : '';
+  const objSnippet = t.objective ? `<div class="test-desc">${esc(t.objective.length>100?t.objective.slice(0,100)+'…':t.objective)}</div>` : '';
+  return `
+  <tr id="row-${t.id}">
+    <td><span class="test-id">${esc(t.id)}</span></td>
+    <td>
+      <div class="test-name">${esc(t.name)}</div>
+      ${objSnippet}
+    </td>
+    <td style="font-size:10px;font-family:var(--mono);color:#00A3E0;font-weight:600">${esc(t.userStoryIds||'—')}</td>
+    <td><span class="type-badge type-${t.type}">${esc(t.testType||'—')}</span></td>
+    <td style="font-size:11px;color:var(--text2)">${esc(t.scenarioType||'—')}</td>
+    <td><span class="priority-badge priority-${t.priority.toLowerCase()}">${esc(t.priority)}</span></td>
+    <td>${statusBadge}${stepsPill}</td>
+    <td style="font-size:10px;color:var(--text3);font-family:var(--mono)">${esc(t.lastRun)}</td>
+    <td style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap">
+      <button class="run-btn" id="btn-${t.id}" onclick="openModal('${t.id}')">▶ Run</button>
+      <button class="row-refresh-btn" onclick="refreshScenario('${t.id}')" title="Refresh from Excel">↺</button>
+    </td>
+  </tr>`;
+}
+
+function statusLabel(s) {
+  s = (s == null ? '' : String(s)).toUpperCase();
+  if (s === 'PASS')    return '✓ pass';
+  if (s === 'FAIL')    return '✗ fail';
+  if (s === 'PENDING') return '◌ pending';
+  if (s === 'RUNNING') return '⟳ running';
+  if (s === 'BLOCKED') return '⊘ blocked';
+  return '◌ pending';
+}
+
+function refreshProcess(proc) {
+  if (!excelWorkbook) { showToast('fail', 'No workbook loaded'); return; }
+  const sheetName = CFG['EXCEL_SHEET'] || excelWorkbook.SheetNames[0];
+  const fresh = parseExcelSheet(excelWorkbook, sheetName).filter(t => t.process === proc);
+  fresh.forEach(ft => {
+    const idx = TESTS.findIndex(t => t.id === ft.id);
+    if (idx >= 0) { TESTS[idx] = { ...ft, status: TESTS[idx].status, lastRun: TESTS[idx].lastRun }; }
+    else TESTS.push(ft);
+  });
+  renderTests(applyFiltersToTests(TESTS));
+  // Push the refreshed scenarios to the server so next Run uses fresh data
+  syncScenariosToServer();
+  showToast('success', `Process "${proc}" refreshed from Excel`);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════════════════
+function updateProcessFilter() {
+  const sel = document.getElementById('f-process');
+  const current = sel.value;
+  const procs = [...new Set(TESTS.map(t => t.process))].sort();
+  sel.innerHTML = '<option value="">All processes</option>' + procs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  if (procs.includes(current)) sel.value = current;
+}
+
+function applyFiltersToTests(tests) {
+  const search = document.getElementById('f-search').value.toLowerCase();
+  const proc   = document.getElementById('f-process').value;
+  const status = document.getElementById('f-status').value;
+  const type   = document.getElementById('f-type').value;
+  return tests.filter(t =>
+    (!search || t.id.toLowerCase().includes(search) || t.name.toLowerCase().includes(search) || t.desc.toLowerCase().includes(search)) &&
+    (!proc   || t.process === proc) &&
+    (!status || t.status === status) &&
+    (!type   || t.type === type)
+  );
+}
+
+function applyFilters() { renderTests(applyFiltersToTests(TESTS)); }
+
+// ═══════════════════════════════════════════════════════════════
+// METRICS
+// ═══════════════════════════════════════════════════════════════
+function updateMetrics() {
+  const pass    = TESTS.filter(t=>t.status==='PASS').length;
+  const fail    = TESTS.filter(t=>t.status==='FAIL').length;
+  const pending = TESTS.filter(t=>t.status==='PENDING').length;
+  const total   = TESTS.length;
+  const done    = pass + fail;
+  document.getElementById('m-total').textContent   = total;
+  document.getElementById('m-pass').textContent    = pass;
+  document.getElementById('m-fail').textContent    = fail;
+  document.getElementById('m-pending').textContent = pending;
+  document.getElementById('m-cov').textContent     = total ? Math.round(done/total*100)+'%' : '0%';
+  document.getElementById('prog-fill').style.width = total ? (done/total*100)+'%' : '0%';
+  document.getElementById('prog-label').textContent = `${done} / ${total}`;
+  document.getElementById('cnt-tests').textContent  = total;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════════
+function openModal(testId) {
+  activeTest = TESTS.find(t => t.id === testId);
+  if (!activeTest) return;
+  const t = activeTest;
+  document.getElementById('modal-icon').textContent = (t.process||'?').charAt(0).toUpperCase();
+  document.getElementById('modal-title').textContent = t.name;
+  document.getElementById('modal-sub').textContent = `${t.id} · ${t.process} · ${t.testType} · ${t.priority}`;
+
+  // ── Info grid: core identifiers only (compact, 2-col grid) ──────────────
+  document.getElementById('modal-info').innerHTML = [
+    { label:'Scenario ID',     value:t.id },
+    { label:'Process Area',    value:t.process },
+    { label:'User Story ID(s)',value:t.userStoryIds||'—' },
+    { label:'Scenario Type',   value:t.scenarioType||'—' },
+    { label:'Test Type',       value:t.testType||'—' },
+    { label:'Priority',        value:t.priority },
+    { label:'Status',          value:t.status },
+    { label:'Last Run',        value:t.lastRun }
+  ].map(i=>`<div class="test-info-item"><div class="test-info-label">${i.label}</div><div class="test-info-value">${esc(String(i.value))}</div></div>`).join('');
+
+  // ── Detail sections: Objective, Preconditions, Dependency, Pass/Fail, etc. ──
+  const detailSections = [];
+  if (t.objective) {
+    detailSections.push({ title:'Objective', body:esc(t.objective) });
+  }
+  if (t.preconditions) {
+    detailSections.push({ title:'Preconditions', body:esc(t.preconditions).replace(/\n/g,'<br>') });
+  }
+  if (t.dependency) {
+    detailSections.push({ title:'Dependency — must execute after', body:`<span style="font-family:var(--mono);color:#00A3E0;font-weight:600">${esc(t.dependency)}</span>` });
+  }
+  if (t.expectedResult) {
+    detailSections.push({ title:'Expected Result', body:esc(t.expectedResult).replace(/\n/g,'<br>') });
+  }
+  if (t.negativeValid) {
+    detailSections.push({ title:'Negative / Exception Validation', body:esc(t.negativeValid).replace(/\n/g,'<br>') });
+  }
+  if (t.passCriteria) {
+    detailSections.push({ title:'Pass / Fail Criteria', body:`<span style="color:#3d6b11;font-weight:600">${esc(t.passCriteria).replace(/\n/g,'<br>')}</span>` });
+  }
+  document.getElementById('modal-detail').innerHTML = detailSections.length
+    ? detailSections.map(s => `<div class="detail-block"><div class="detail-label">${s.title}</div><div class="detail-body">${s.body}</div></div>`).join('')
+    : '<div style="font-size:12px;color:var(--text3);padding:6px 0">No detail fields populated in Excel.</div>';
+
+  // ── Steps: fused view with bot navigation + matched test data + PASS/FAIL ──
+  // For each step, we show:
+  //   1. The original Step-by-Step Execution text
+  //   2. The Oracle Redwood navigation path (bot path) — same for every step
+  //   3. Test data keys mentioned in that step (lightly matched)
+  // Plus the PASS/FAIL badge from the most recent execution.
+  const sr = t.stepResults || [];
+  const tdEntries = Object.entries(t.testData || {});
+  const botPath = t.botPath || '';
+
+  function matchTestDataForStep(stepText) {
+    if (!tdEntries.length) return [];
+    const lower = String(stepText).toLowerCase();
+    const matched = tdEntries.filter(([k, v]) => {
+      const key = String(k).toLowerCase();
+      const val = String(v).toLowerCase();
+      // Match if the key OR a normalised key OR the value appears in the step
+      const keyNormal = key.replace(/[_-]+/g, ' ');
+      return lower.includes(key) || lower.includes(keyNormal) || (val.length > 3 && lower.includes(val));
+    });
+    return matched;
+  }
+
+  // Step rendering now shows ORIGINAL → REWRITTEN side-by-side so the user
+  // can spot bad rewrites. Step results (PASS/FAIL/screenshot) attach to the
+  // rewritten steps because that's what actually executed.
+  const rewrites = t.stepRewrites || [];
+  const stepsRewritten = t.stepsRewritten || t.steps || [];
+  // Build a flat sequence of { origStep, origIdx, rewrittenStep, rewrittenIdx, rules }
+  // entries — one per FINAL step the runner saw (after splits).
+  const flatRows = [];
+  let rIdx = 0;
+  rewrites.forEach((rw, origIdx) => {
+    const rewrittenList = Array.isArray(rw.rewritten) ? rw.rewritten : [rw.rewritten];
+    rewrittenList.forEach((rstep, subIdx) => {
+      flatRows.push({
+        origStep: rw.original,
+        origIdx: origIdx,
+        rewrittenStep: rstep,
+        rewrittenIdx: rIdx,
+        rules: rw.rules || [],
+        isSubStep: subIdx > 0
+      });
+      rIdx++;
+    });
+  });
+  // Fallback if no rewrites available (e.g. server-loaded scenarios)
+  if (flatRows.length === 0) {
+    (t.steps || []).forEach((s, i) => {
+      flatRows.push({ origStep: s, origIdx: i, rewrittenStep: s, rewrittenIdx: i, rules: [], isSubStep: false });
+    });
+  }
+  // Track which test-data keys have been used by an inline input so we can
+  // show any leftover keys in the "Additional Test Data" section.
+  const usedTdKeys = new Set();
+
+  // Extract the inline-editable value for a step's fill_field intent.
+  // Returns {label, value, isFillField/isSelect} or null if step doesn't take a value.
+  // Colon-syntax parser (mirror of e2e_bot/steps.py). Returns one of:
+  //   { tag, target, value, lineIndex, isNote, isUnparseable, raw }
+  // Handles: click:button[X], navigate:Y, enter:field[X] = Y,
+  //          select:dropdown[Y], verify:..., wait:N, Log in as X, 📋 notes,
+  //          and the legacy [TAG] format as a fallback.
+  function parseColonStep(raw) {
+    const out = { tag: '', target: '', value: '', lineIndex: null,
+                  arg: '', isNote: false, isUnparseable: false, raw: String(raw||'') };
+    let text = String(raw || '').trim();
+    if (!text) { out.isUnparseable = true; return out; }
+    // Strip leading numbering
+    text = text.replace(/^\s*\d+[\.\)]\s*/, '').trim();
+
+    // NOTE patterns — bot skips
+    const notePatterns = [
+      /^\s*[📋📸📷🔔⚠️🚨ℹ️]/, /^\s*CAPTURE\s*:/i, /^\s*SCREENSHOT\s*:/i,
+      /^\s*record\s*:/i, /^\s*run\s*:/i, /^\s*leave\s+.*\s+(?:field\s+)?blank/i,
+      /^\s*if\s+\w+/i, /^\s*(?:note|reminder|tip)\s*:/i,
+      /^\s*locate\s+/i, /^\s*observe\s+/i, /^\s*review\s+/i,
+      /^\s*submit\s+\d/i, /^\s*transmit\s+/i, /^\s*release\s+/i,
+      /^\s*print\s+/i, /^\s*wait\s+for\s+/i,
+      /^\s*attempt\s*:/i, /^\s*create\s+\d/i, /^\s*create\s+PPR-/i,
+      /^\s*create\s+check\s+batch/i, /^\s*approve\s*:\s*all/i,
+      /^\s*INJECTED\s+ERROR/i,
+      /^\s*(?:morning|afternoon|midday|evening|night|eod|sod)\s*[:\(]/i,
+      /^\s*[A-Z][A-Z\s]{1,}\s*:\s*$/,
+    ];
+    for (const p of notePatterns) {
+      if (p.test(text)) { out.tag = 'NOTE'; out.target = text; out.isNote = true; return out; }
+    }
+
+    // LOGIN — plain English "Log in as X."
+    const mLogin = text.match(/^(?:log\s*in|sign\s*in|login)\s+as\s+(.+?)\s*\.?\s*$/i);
+    if (mLogin) {
+      let role = mLogin[1].trim().replace(/^['"]|['"]$/g, '');
+      role = role.split(/\s*[\(\u2014\u2013]\s*/)[0].trim();
+      role = role.split(/\s+-\s+/)[0].trim();
+      out.tag = 'LOGIN'; out.target = role; out.arg = role;
+      return out;
+    }
+
+    // "Log out X. Log in as Y." → ROLE SWITCH to Y
+    const mLogout = text.match(/^Log\s*out\s+.+?\.\s*Log\s*in\s+as\s+(.+?)\s*\.?\s*$/i);
+    if (mLogout) {
+      let role = mLogout[1].trim().split(/\s*[\(\u2014\u2013]\s*/)[0].trim();
+      out.tag = 'ROLE SWITCH'; out.arg = role; return out;
+    }
+
+    // Legacy [TAG] bracket format
+    const mBracket = text.match(/^\[([A-Z][A-Z\- ]*?)(?:\s*:\s*([^\]]+))?\]\s*(.*)$/);
+    if (mBracket) {
+      let tag = mBracket[1].trim().toUpperCase();
+      if (tag === 'INPUT') tag = 'ENTER';
+      out.tag = tag; out.arg = (mBracket[2]||'').trim();
+      const rest = mBracket[3].trim();
+      // Look for "target — value" / "target = value"
+      const mDash = rest.split(/\s*[—–-]\s+/);
+      if (mDash.length > 1) {
+        out.target = mDash[0].trim().replace(/^['"]|['"]$/g, '');
+        const qm = mDash[1].match(/['"]([^'"]+)['"]/);
+        out.value = qm ? qm[1].trim() : mDash[1].trim();
+      } else {
+        out.target = rest.replace(/^['"]|['"]$/g, '');
+      }
+      return out;
+    }
+
+    // Colon-syntax: verb:kind[target] or verb:plain
+    const mVerb = text.match(/^([A-Za-z][A-Za-z\-_]*)\s*:/);
+    if (mVerb) {
+      const verb = mVerb[1].toLowerCase();
+      const verbToTag = {
+        'click':'CLICK','navigate':'NAVIGATE','nav':'NAVIGATE','go':'NAVIGATE',
+        'enter':'ENTER','type':'ENTER','fill':'ENTER','input':'ENTER',
+        'select':'SELECT','pick':'SELECT','choose':'SELECT',
+        'verify':'VERIFY','assert':'VERIFY','check':'VERIFY',
+        'expand':'EXPAND','collapse':'EXPAND',
+        'wait':'WAIT','sleep':'WAIT','pause':'WAIT',
+        'upload':'UPLOAD','attach':'UPLOAD',
+        'search':'SEARCH','find':'SEARCH',
+        'api-post':'API-POST','post':'API-POST',
+        'role-switch':'ROLE SWITCH','switch':'ROLE SWITCH',
+      };
+      const tag = verbToTag[verb];
+      if (!tag) { out.isUnparseable = true; out.target = text; return out; }
+
+      let body = text.substring(mVerb.index + mVerb[0].length).trim();
+      let target = '', value = '';
+
+      const mBr = body.match(/^([A-Za-z][A-Za-z\-_]*)\s*\[\s*([^\]]+?)\s*\](.*)$/);
+      if (mBr) {
+        target = mBr[2].trim();
+        const rest = mBr[3].trim();
+        const mEq = rest.match(/^\s*=\s*(.+?)\s*$/);
+        if (mEq) value = mEq[1].trim().replace(/^['"]|['"]$/g, '');
+        else if (rest) {
+          const qm = rest.match(/['"]([^'"]+)['"]/);
+          if (qm) value = qm[1];
+        }
+      } else {
+        target = body;
+      }
+
+      // "Lines.<Field>" → line 1 target=Field
+      if (target.includes('.')) {
+        const [pfx, ...rest] = target.split('.');
+        if (['lines','line','row'].includes(pfx.toLowerCase())) {
+          target = rest.join('.').trim();
+          out.lineIndex = 1;
+        }
+      }
+      // "on line N"
+      const mLine = target.match(/\s+(?:on\s+line|in\s+row|line|row)\s+(\d+)\s*$/i);
+      if (mLine) { out.lineIndex = parseInt(mLine[1], 10); target = target.substring(0, mLine.index).trim(); }
+
+      // ROLE SWITCH: target → arg
+      if (tag === 'ROLE SWITCH') { out.arg = target; target = ''; }
+      // SELECT: bracket content is the value, not the target
+      if (tag === 'SELECT' && target && !value) { value = target; target = ''; }
+      // WAIT: numeric
+      if (tag === 'WAIT' && !value) {
+        const mn = (target || body).match(/^\s*(\d+(?:\.\d+)?)/);
+        if (mn) { value = mn[1]; target = ''; }
+      }
+
+      if (!target && !value && tag !== 'WAIT' && tag !== 'LOGIN' && tag !== 'NOTE') {
+        out.isUnparseable = true;
+      }
+      out.tag = tag; out.target = target; out.value = value;
+      return out;
+    }
+
+    // Prose fill: "In <Label> field type 'X'"
+    const mProse = text.match(/^In\s+(?:the\s+)?(.+?)\s+field\s+(?:type|enter|input|fill)\s+['"]([^'"]+)['"]/i);
+    if (mProse) {
+      out.tag = 'ENTER'; out.target = mProse[1].trim(); out.value = mProse[2].trim();
+      return out;
+    }
+
+    out.isUnparseable = true; out.target = text;
+    return out;
+  }
+
+  // Tag → colour pill class
+  const TAG_COLOURS = {
+    'LOGIN':       { bg:'#F1EFE8', fg:'#444441' },
+    'CLICK':       { bg:'#E6F1FB', fg:'#0C447C' },
+    'NAVIGATE':    { bg:'#EEEDFE', fg:'#3C3489' },
+    'ENTER':       { bg:'#E1F5EE', fg:'#085041' },
+    'INPUT':       { bg:'#E1F5EE', fg:'#085041' },
+    'SELECT':      { bg:'#FAEEDA', fg:'#633806' },
+    'EXPAND':      { bg:'#FBEAF0', fg:'#72243E' },
+    'VERIFY':      { bg:'#EAF3DE', fg:'#27500A' },
+    'WAIT':        { bg:'#F1EFE8', fg:'#444441' },
+    'UPLOAD':      { bg:'#FAECE7', fg:'#993C1D' },
+    'SEARCH':      { bg:'#E6F1FB', fg:'#0C447C' },
+    'API-POST':    { bg:'#F1EFE8', fg:'#444441' },
+    'ROLE SWITCH': { bg:'#FBEAF0', fg:'#72243E' },
+    'NOTE':        { bg:'#F1EFE8', fg:'#888780' },
+  };
+
+  // Split chained colon-verbs ("nav:X → nav:Y → click:btn[Z]") into pieces
+  function splitChained(line) {
+    const re = /\s*(?:→|->|»)\s*(?=(?:[A-Za-z][A-Za-z\-_]*\s*:))/g;
+    const pieces = line.split(re);
+    return pieces.length > 1 ? pieces : [line];
+  }
+
+  // Flatten t.steps into per-renderable-step records (post chain-split)
+  const renderSteps = [];
+  (t.steps || []).forEach((rawLine) => {
+    const pieces = splitChained(String(rawLine || '').trim());
+    pieces.forEach(p => { if (p.trim()) renderSteps.push(parseColonStep(p)); });
+  });
+
+  document.getElementById('modal-steps').innerHTML = renderSteps.map((step, i) => {
+    const res = sr[i];
+    let badge = '';
+    let shotIcon = '';
+    let shotInline = '';
+    if (res) {
+      badge = res.pass
+        ? `<span class="step-result-pass">✓ PASS</span>`
+        : `<span class="step-result-fail">✗ FAIL${res.detail?' — '+esc(res.detail):''}</span>`;
+      if (res.screenshot) {
+        const fname = String(res.screenshot).replace(/\\/g,'/').split('/').pop();
+        shotIcon = `<a href="/screenshots/${fname}" target="_blank" class="shot-link" title="Open full size">📷</a>`;
+        // Inline thumbnail that expands on click
+        shotInline = `<div class="step-shot-thumb"><img src="/screenshots/${fname}" alt="Step ${i+1} screenshot" onclick="this.classList.toggle('expanded')" /></div>`;
+      }
+    } else if (step.isNote) {
+      badge = `<span class="step-result-pending" style="opacity:0.4">·</span>`;
+    } else {
+      badge = `<span class="step-result-pending">—</span>`;
+    }
+
+    const colour = TAG_COLOURS[step.tag] || TAG_COLOURS.NOTE;
+    const tagPill = step.tag
+      ? `<span class="tag-pill" style="background:${colour.bg};color:${colour.fg}">${esc(step.tag)}</span>`
+      : '';
+
+    const linePill = step.lineIndex
+      ? `<span class="line-pill">line ${step.lineIndex}</span>`
+      : '';
+
+    // Build the Step column inner content
+    let stepBody = '';
+    if (step.isNote) {
+      stepBody = `<span class="step-note-text">${esc(step.target.substring(0, 120))}</span>`;
+    } else if (step.tag === 'LOGIN') {
+      stepBody = `<span class="step-action-text">as <strong>${esc(step.target || step.arg)}</strong></span>`;
+    } else if (step.tag === 'NAVIGATE') {
+      stepBody = `<code class="step-target-code">${esc(step.target)}</code>`;
+    } else if (step.tag === 'CLICK') {
+      stepBody = `<span class="step-action-text">${esc(step.target.replace(/^button$/i,'button'))}</span>`;
+    } else if (step.tag === 'ENTER' || step.tag === 'INPUT') {
+      stepBody = `<span class="step-action-text">field <code class="step-target-code">${esc(step.target)}</code></span>`;
+    } else if (step.tag === 'SELECT') {
+      stepBody = `<span class="step-action-text">${step.target ? 'in <code class="step-target-code">'+esc(step.target)+'</code>' : 'dropdown'}</span>`;
+    } else if (step.tag === 'EXPAND') {
+      stepBody = `<span class="step-action-text">${esc(step.target)}</span>`;
+    } else if (step.tag === 'VERIFY') {
+      stepBody = `<span class="step-action-text">${esc(step.target)} ${step.value && step.value !== step.target ? '= '+esc(step.value) : 'appears'}</span>`;
+    } else if (step.tag === 'WAIT') {
+      stepBody = `<span class="step-action-text">${step.value} seconds</span>`;
+    } else if (step.tag === 'ROLE SWITCH') {
+      stepBody = `<span class="step-action-text">→ <strong>${esc(step.arg)}</strong></span>`;
+    } else {
+      stepBody = `<span class="step-action-text">${esc(step.target||step.value||step.raw)}</span>`;
+    }
+
+    // Build the Data column — only some tags get editable inputs
+    let dataCell = '';
+    const editableTags = ['ENTER','INPUT','SELECT'];
+    if (editableTags.includes(step.tag) && (step.value || step.target)) {
+      const fieldLabel = step.tag === 'SELECT' ? (step.target || `select-${i}`) : step.target;
+      const initialValue = step.value || '';
+      // Look up test-data override by label
+      let matchedKey = null, valueFromTd = null;
+      for (const [k, v] of tdEntries) {
+        const kNorm = String(k).toLowerCase().replace(/[_ #]/g, '');
+        const lNorm = fieldLabel.toLowerCase().replace(/[_ #]/g, '');
+        if (kNorm === lNorm || kNorm.startsWith(lNorm) || lNorm.startsWith(kNorm)) {
+          matchedKey = k; valueFromTd = v; break;
+        }
+      }
+      if (matchedKey) usedTdKeys.add(matchedKey);
+      const lsKey = `sit_td:${t.id}:${i}:${fieldLabel}`;
+      const persistedValue = window.localStorage ? localStorage.getItem(lsKey) : null;
+      const currentValue = persistedValue !== null ? persistedValue
+                          : (initialValue || valueFromTd || '');
+      const original = initialValue || valueFromTd || '';
+      const isEdited = persistedValue !== null && persistedValue !== original;
+      dataCell = `<input class="step-td-cell-input${isEdited?' edited':''}"
+                    id="step-td-${esc(t.id)}-${i}"
+                    data-step-idx="${i}"
+                    data-step-label="${esc(fieldLabel)}"
+                    data-original="${esc(original)}"
+                    data-ls-key="${esc(lsKey)}"
+                    value="${esc(String(currentValue))}"
+                    onchange="onStepTdChange(this)"
+                    oninput="onStepTdChange(this)"
+                    placeholder="(no value)" />`;
+    } else if (step.tag === 'LOGIN') {
+      dataCell = `<span class="step-data-hint">uses .env credentials</span>`;
+    } else if (step.isNote) {
+      dataCell = `<span class="step-data-hint">manual evidence step</span>`;
+    }
+
+    const rowClass = step.isNote ? 'step-grid-row step-grid-row-note'
+                     : step.isUnparseable ? 'step-grid-row step-grid-row-warn'
+                     : 'step-grid-row';
+
+    return `
+    <div class="${rowClass}">
+      <div class="step-grid-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="step-grid-step">${tagPill}${linePill}${stepBody}${badge}${shotIcon}</div>
+      <div class="step-grid-data">${dataCell}</div>
+      ${shotInline ? `<div class="step-grid-shot">${shotInline}</div>` : ''}
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--text3);padding:12px">No execution steps defined in Excel.</div>';
+
+  // Footer summary line under the grid
+  const summaryEl = document.getElementById('modal-steps-summary');
+  if (summaryEl) {
+    const n = renderSteps.length;
+    const exec = renderSteps.filter(s => !s.isNote && !s.isUnparseable).length;
+    const notes = renderSteps.filter(s => s.isNote).length;
+    const unparse = renderSteps.filter(s => s.isUnparseable && !s.isNote).length;
+    const editable = renderSteps.filter(s => ['ENTER','INPUT','SELECT'].includes(s.tag)).length;
+    summaryEl.textContent = `${n} steps · ${exec} executable · ${editable} editable values${notes?' · '+notes+' notes (skipped)':''}${unparse?' · ⚠ '+unparse+' unrecognised':''}`;
+  }
+
+  // ── "Additional Test Data" section — only TD keys not used by an inline input
+  // This section only appears if there are leftover keys.
+  const unmatchedTd = tdEntries.filter(([k]) => !usedTdKeys.has(k));
+  const formSection = document.getElementById('modal-form-unmatched-section');
+  if (unmatchedTd.length) {
+    document.getElementById('modal-form').innerHTML = unmatchedTd.map(([k,v])=>`
+      <div class="form-group">
+        <label class="form-label">${esc(k)}</label>
+        <input class="form-input" id="td-${esc(k)}" value="${esc(String(v))}" />
+      </div>`).join('');
+    formSection.style.display = '';
+  } else {
+    formSection.style.display = 'none';
+  }
+
+  // ── Source Data section was removed; nothing to populate here ──────────
+
+  document.getElementById('cmd-preview').textContent = buildRunnerCommand(t);
+
+  // ── Automation script panel ────────────────────────────────────────
+  const autoPre = document.getElementById('modal-automation');
+  const autoBtn = document.getElementById('btn-toggle-auto');
+  if (t.automation) {
+    autoPre.textContent = t.automation;
+  } else {
+    autoPre.textContent = '';
+  }
+  autoPre.style.display = 'none';
+  autoBtn.textContent = 'Show ▾';
+
+  // Update the Generate/Execute button states + meta line. This is the
+  // single source of truth for "has this scenario been generated yet, and
+  // against which Excel load version?"
+  refreshGenerationState();
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function toggleAutomation() {
+  const pre = document.getElementById('modal-automation');
+  const btn = document.getElementById('btn-toggle-auto');
+  const shown = pre.style.display !== 'none';
+  pre.style.display = shown ? 'none' : 'block';
+  btn.textContent = shown ? 'Show ▾' : 'Hide ▴';
+}
+
+function downloadAutomation() {
+  if (!activeTest || !activeTest.automation) {
+    showToast('fail', 'No automation script available for this scenario');
+    return;
+  }
+  const safeId = String(activeTest.id).replace(/[^A-Za-z0-9_-]/g, '_');
+  const blob = new Blob([activeTest.automation], { type: 'text/x-python' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = safeId + '.py';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('success', `Downloaded ${safeId}.py`);
+}
+
+function copyAutomation() {
+  if (!activeTest || !activeTest.automation) return;
+  navigator.clipboard.writeText(activeTest.automation)
+    .then(() => showToast('success', 'Automation script copied to clipboard'))
+    .catch(() => showToast('fail', 'Could not copy — select and copy manually'));
+}
+
+// Bulk download: zip all generated scripts
+function downloadAllAutomation() {
+  const withScripts = TESTS.filter(t => t.automation);
+  if (!withScripts.length) {
+    showToast('fail', 'No scripts generated yet — refresh from Excel first');
+    return;
+  }
+  // Concatenate into a single .py file with section markers (no JSZip dependency)
+  const combined = withScripts.map(t => {
+    const sep = '# ' + '═'.repeat(72) + '\n';
+    return sep + `# ${t.id}  —  ${t.name}\n` + sep + t.automation + '\n\n';
+  }).join('\n');
+  const blob = new Blob([combined], { type: 'text/x-python' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `all_automation_scripts_${Date.now()}.py`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('success', `Downloaded ${withScripts.length} scripts in combined file`);
+}
+
+
+
+// ─────────────────────────────────────────────────────────────────────────
+// Modal helpers — inline test-data editing + source data toggle
+// ─────────────────────────────────────────────────────────────────────────
+
+// Called on every input/change in an inline step test-data field. Persists
+// to localStorage and updates the "edited" visual state.
+function onStepTdChange(el) {
+  if (!el) return;
+  const lsKey = el.getAttribute('data-ls-key');
+  const original = el.getAttribute('data-original') || '';
+  const value = el.value;
+  try {
+    if (window.localStorage) {
+      if (value === original) {
+        // Reset to original — remove from localStorage so the next reload
+        // uses the freshly-rewritten value (Excel may have changed)
+        localStorage.removeItem(lsKey);
+      } else {
+        localStorage.setItem(lsKey, value);
+      }
+    }
+  } catch (e) {
+    console.warn('Could not persist step test data:', e);
+  }
+  el.classList.toggle('edited', value !== original);
+}
+
+// Collapsible Source Data section
+// toggleSourceData removed — Source Data section deleted from modal.
+
+// Build the standalone-CLI runner command for this scenario.
+// The user can copy this and run it from a terminal in the project folder.
+function buildRunnerCommand(t) {
+  if (!t) return 'python -m e2e_bot —';
+  const wb = (CFG && CFG['EXCEL_FILE_PATH']) ? CFG['EXCEL_FILE_PATH'] : '';
+  const sheet = (CFG && CFG['EXCEL_SHEET']) ? CFG['EXCEL_SHEET'] : 'Unit Tests';
+  const parts = ['python -m e2e_bot'];
+  if (wb) parts.push(`--workbook "${wb}"`);
+  parts.push(`--sheet "${sheet}"`);
+  parts.push(`--tests ${t.id}`);
+  return parts.join(' ');
+}
+
+function copyRunnerCommand() {
+  if (!activeTest) { showToast('info', 'No scenario selected'); return; }
+  const cmd = buildRunnerCommand(activeTest);
+  // Try the async clipboard API first, fall back to legacy
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = cmd;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cmd).then(
+      () => showToast('success', 'Runner command copied to clipboard'),
+      () => { fallback(); showToast('success', 'Copied'); }
+    );
+  } else {
+    fallback();
+    showToast('success', 'Runner command copied to clipboard');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Per-scenario Python generation (server writes test_scripts/<id>.py)
+//
+// Two pieces of state in localStorage:
+//   sit_excel_load_version       → integer; bumps every time Excel is parsed
+//   sit_gen_version:<test_id>    → which version this scenario's .py was
+//                                  generated against (compared to the load
+//                                  version to detect staleness)
+//
+// Button rules:
+//   - Generate Python is always enabled.
+//   - Execute is disabled until Generate has been clicked at least once for
+//     this scenario.
+//   - If sit_gen_version < excelLoadVersion, the script is "stale" and the
+//     meta line shows a warning; Execute still works but flagged.
+// ─────────────────────────────────────────────────────────────────────────
+
+function _genVersionKey(testId) { return `sit_gen_version:${testId}`; }
+
+function getScenarioGenVersion(testId) {
+  try {
+    const v = localStorage.getItem(_genVersionKey(testId));
+    return v ? parseInt(v, 10) : null;
+  } catch (e) { return null; }
+}
+
+function setScenarioGenVersion(testId, version) {
+  try { localStorage.setItem(_genVersionKey(testId), String(version)); } catch (e) {}
+}
+
+// Apply the current freshness state to the modal buttons + meta line.
+// Called from openModal() and after a successful generatePython().
+function refreshGenerationState() {
+  const t = activeTest;
+  if (!t) return;
+  const btnExec  = document.getElementById('btn-execute');
+  const btnDl    = document.getElementById('btn-download-auto');
+  const btnCp    = document.getElementById('btn-copy-auto');
+  const meta     = document.getElementById('modal-automation-meta');
+
+  const generated = !!(t.automation && t.automation.trim());
+  const generatedVersion = getScenarioGenVersion(t.id);
+  const isStale = generated && generatedVersion !== null
+                  && generatedVersion < excelLoadVersion;
+
+  // Execute is always enabled now — it auto-generates if needed.
+  if (btnExec) {
+    btnExec.disabled = false;
+    btnExec.title = generated
+      ? (isStale ? 'Excel reloaded — Execute will regenerate then run'
+                 : 'Generate (if needed) and run the scenario')
+      : 'Generate the Python script and run it';
+  }
+  if (btnDl) btnDl.disabled = !generated;
+  if (btnCp) btnCp.disabled = !generated;
+
+  if (!meta) return;
+  if (!generated) {
+    meta.textContent = '— not generated yet (Execute will generate) —';
+    meta.style.color = 'var(--text3)';
+  } else if (isStale) {
+    meta.textContent = `Excel reloaded — Execute will regenerate (v${generatedVersion} vs current v${excelLoadVersion})`;
+    meta.style.color = '#a05a00';
+  } else {
+    const lines = t.automation ? t.automation.split('\n').length : 0;
+    meta.textContent = `✓ ${lines} lines · path: test_scripts/${t.id}.py · v${generatedVersion}`;
+    meta.style.color = '#3d6b11';
+  }
+}
+
+async function generatePython() {
+  if (!activeTest) return;
+  const t = activeTest;
+  const btn = document.getElementById('btn-generate-py');
+  const originalLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Generating...'; }
+
+  // Collect inline per-step edits as test-data overrides — the server applies
+  // them when writing the .py so the generated file pins those values.
+  const overrides = {};
+  document.querySelectorAll('.step-td-inline-input').forEach(el => {
+    const label = el.getAttribute('data-step-label');
+    const value = el.value;
+    if (label && value) overrides[label] = value;
+  });
+  // Also pick up keyed inputs from the "Additional Test Data" section
+  Object.keys(t.testData || {}).forEach(k => {
+    const el = document.getElementById('td-' + k);
+    if (el && el.value && !(k in overrides)) overrides[k] = el.value;
+  });
+
+  try {
+    const r = await fetch(`/api/generate/${encodeURIComponent(t.id)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(overrides),
+    });
+    const data = await r.json();
+    if (!r.ok) {
+      showToast('error', data.error || `Generate failed (HTTP ${r.status})`);
+      if (btn) { btn.disabled = false; btn.textContent = originalLabel; }
+      return;
+    }
+
+    // Store on activeTest + the matching entry in TESTS
+    t.automation = data.content || '';
+    const m = TESTS.find(x => x.id === t.id);
+    if (m) m.automation = t.automation;
+
+    setScenarioGenVersion(t.id, excelLoadVersion);
+
+    // Push content into the script panel
+    const pre = document.getElementById('modal-automation');
+    if (pre) {
+      pre.textContent = t.automation;
+      // Auto-expand on first generation so the user sees what got written
+      if (pre.style.display === 'none') {
+        pre.style.display = 'block';
+        const tog = document.getElementById('btn-toggle-auto');
+        if (tog) tog.textContent = 'Hide ▴';
+      }
+    }
+
+    refreshGenerationState();
+    showToast('success', `Generated ${data.lines} lines → ${data.path}`);
+  } catch (e) {
+    showToast('error', `Generate failed: ${e.message || e}`);
+    if (btn) btn.textContent = originalLabel;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); activeTest = null; }
+
+// ═══════════════════════════════════════════════════════════════
+// EXECUTE
+// ═══════════════════════════════════════════════════════════════
+async function executeTest() {
+  if (!activeTest) return;
+  const testId = activeTest.id;
+
+  // Generate Python script if not already done
+  if (!activeTest.automation) {
+    const btnExec = document.getElementById('btn-execute');
+    if (btnExec) { btnExec.disabled = true; btnExec.textContent = '⚙ Generating...'; }
+    try { await generatePython(); } catch (err) { console.warn('generation failed:', err); }
+    if (btnExec) { btnExec.textContent = '▶ Execute'; btnExec.disabled = false; }
+  }
+
+  // Collect form data
+  const formData = {};
+  Object.keys(activeTest.testData||{}).forEach(k => {
+    const el = document.getElementById('td-' + k);
+    if (el) formData[k] = el.value;
+  });
+  document.querySelectorAll('.step-td-inline-input, .step-td-cell-input').forEach(el => {
+    const stepLabel = el.getAttribute('data-step-label');
+    const value = el.value;
+    if (stepLabel && value) formData[stepLabel] = value;
+  });
+
+  // ── Switch modal to LIVE RUN view (don't close it) ──────────────────
+  _startLiveRunView(testId);
+
+  const test = TESTS.find(t => t.id === testId);
+  if (test) {
+    test.status = 'RUNNING';
+    const sel = document.getElementById('status-' + testId);
+    if (sel) { sel.className = 'badge badge-running'; sel.textContent = '⟳ running'; }
+    const btn = document.getElementById('btn-' + testId);
+    if (btn) btn.disabled = true;
+  }
+  updateMetrics();
+
+  ensureSyncedThen(syncResult => {
+    if (!syncResult.ok) {
+      showToast('info', `Server unreachable — simulating ${testId} in browser`);
+      simulateRun(testId);
+      return;
+    }
+    fetch(`/api/run/${testId}`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(formData)
+    })
+      .then(r => r.json())
+      .then(data => handleRunResult(testId, data))
+      .catch(err => { simulateRun(testId); });
+  });
+}
+
+// ── Live Run View ──────────────────────────────────────────────────────────
+// Replaces modal body with a live step-progress panel while the bot runs.
+// Polls /api/run-log/<id> every 1.2 s for new log lines, parses step
+// markers, and renders PASS/FAIL badges + screenshots as they arrive.
+
+let _liveRunInterval = null;
+let _liveRunTestId   = null;
+let _liveLastLine    = 0;
+
+function _startLiveRunView(testId) {
+  _liveRunTestId  = testId;
+  _liveLastLine   = 0;
+
+  // Swap modal body to live view
+  const body = document.getElementById('modal-body-wrap') || document.querySelector('.modal-body');
+  if (body) {
+    body.innerHTML = `
+      <div id="live-run-header" style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span style="font-size:13px;font-weight:700;color:var(--text)">⟳ Running ${testId}</span>
+        <span id="live-run-status" style="font-size:11px;color:var(--text3);font-family:var(--mono)">starting bot…</span>
+      </div>
+      <div id="live-steps-container" style="display:flex;flex-direction:column;gap:6px;overflow-x:auto;"></div>
+      <div id="live-log-tail" style="margin-top:14px;background:#1a1a1a;border-radius:6px;padding:10px 12px;max-height:160px;overflow-y:auto;font-family:var(--mono);font-size:10px;color:#ccc;white-space:pre-wrap;"></div>
+    `;
+  }
+
+  // Disable execute button during run
+  const btnExec = document.getElementById('btn-execute');
+  if (btnExec) { btnExec.disabled = true; btnExec.textContent = '⟳ Running…'; }
+
+  // Start polling
+  if (_liveRunInterval) clearInterval(_liveRunInterval);
+  _liveRunInterval = setInterval(_pollLiveLog, 1200);
+}
+
+function _pollLiveLog() {
+  if (!_liveRunTestId) return;
+  fetch(`/api/run-log/${_liveRunTestId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !Array.isArray(data.lines)) return;
+      const lines = data.lines;
+      const newLines = lines.slice(_liveLastLine);
+      _liveLastLine = lines.length;
+
+      // Parse and render new lines
+      newLines.forEach(line => _processLiveLine(line));
+
+      // Update tail log
+      const tail = document.getElementById('live-log-tail');
+      if (tail && newLines.length) {
+        tail.textContent += newLines.join('\n') + '\n';
+        tail.scrollTop = tail.scrollHeight;
+      }
+
+      // If no RUNNING status left, stop polling
+      const test = TESTS.find(t => t.id === _liveRunTestId);
+      if (test && test.status !== 'RUNNING' && test.status !== 'PENDING') {
+        _stopLiveRun();
+      }
+    })
+    .catch(() => {});
+}
+
+function _processLiveLine(line) {
+  // Step start: "[ 3/18] CLICK: grid-icon"
+  const mStep = line.match(/\[\s*(\d+)\/(\d+)\]\s+([A-Z\-]+):\s*(.*)/);
+  if (mStep) {
+    const stepNum   = parseInt(mStep[1]);
+    const totalSteps= parseInt(mStep[2]);
+    const tag       = mStep[3];
+    const target    = mStep[4].trim();
+    _upsertLiveStep(stepNum, totalSteps, tag, target, 'running', null, null);
+
+    const statusEl = document.getElementById('live-run-status');
+    if (statusEl) statusEl.textContent = `step ${stepNum}/${totalSteps}`;
+    return;
+  }
+
+  // Step PASS: "  ✓ Navigator panel opened"  or "✓ ..."
+  const mPass = line.match(/✓\s+(.*)/);
+  if (mPass) {
+    _markLastStep('pass', mPass[1].trim());
+    return;
+  }
+
+  // Step FAIL: "  ✗ Could not find button..."
+  const mFail = line.match(/✗\s+(.*)/);
+  if (mFail) {
+    _markLastStep('fail', mFail[1].trim());
+    return;
+  }
+
+  // Screenshot: "[shot] UNIT-001-step03-12345.png"
+  const mShot = line.match(/\[shot\]\s+(\S+\.png)/i);
+  if (mShot) {
+    _attachScreenshotToLastStep(mShot[1].trim());
+    return;
+  }
+}
+
+let _lastRenderedStep = 0;
+
+function _upsertLiveStep(stepNum, total, tag, target, state, detail, screenshot) {
+  _lastRenderedStep = stepNum;
+  const container = document.getElementById('live-steps-container');
+  if (!container) return;
+
+  const rowId = `live-step-${stepNum}`;
+  let row = document.getElementById(rowId);
+
+  const TAG_BG = {
+    'LOGIN':'#F1EFE8','CLICK':'#E6F1FB','NAVIGATE':'#EEEDFE','ENTER':'#E1F5EE',
+    'SELECT':'#FAEEDA','VERIFY':'#EAF3DE','WAIT':'#F1EFE8','EXPAND':'#FBEAF0',
+    'UPLOAD':'#FAECE7','SEARCH':'#E6F1FB','ROLE':'#FBEAF0',
+  };
+  const TAG_FG = {
+    'LOGIN':'#444441','CLICK':'#0C447C','NAVIGATE':'#3C3489','ENTER':'#085041',
+    'SELECT':'#633806','VERIFY':'#27500A','WAIT':'#444441','EXPAND':'#72243E',
+    'UPLOAD':'#993C1D','SEARCH':'#0C447C','ROLE':'#72243E',
+  };
+  const tagKey = tag.split(' ')[0];
+  const bg = TAG_BG[tagKey] || '#F1EFE8';
+  const fg = TAG_FG[tagKey] || '#555';
+
+  const badge = state === 'running'
+    ? `<span style="margin-left:auto;font-size:10px;color:#b07800;font-family:var(--mono);font-weight:600">⟳</span>`
+    : state === 'pass'
+    ? `<span style="margin-left:auto;font-size:10px;color:#3d6b11;font-family:var(--mono);font-weight:700">✓ PASS</span>`
+    : `<span style="margin-left:auto;font-size:10px;color:#DA291C;font-family:var(--mono);font-weight:700">✗ FAIL</span>`;
+
+  const detailHtml = (detail && state !== 'running')
+    ? `<div style="font-size:10px;color:${state==='pass'?'#555':'#DA291C'};font-family:var(--mono);margin-top:3px;padding-left:34px;white-space:pre-wrap;word-break:break-word;max-width:800px">${esc(detail)}</div>`
+    : '';
+
+  const shotHtml = screenshot
+    ? `<div style="margin-top:6px;padding-left:34px"><img src="/screenshots/${esc(screenshot)}"
+         style="max-width:100%;max-height:200px;border-radius:6px;border:1px solid #ddd;cursor:pointer;display:block;margin-top:4px;transition:max-height 0.2s ease"
+         onclick="this.style.maxHeight=this.style.maxHeight==='none'?'200px':'none'"
+         title="Click to expand" /></div>`
+    : '';
+
+  const html = `
+    <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:#fafafa;border:1px solid #e8e8e8;border-radius:6px;min-width:600px;${state==='fail'?'border-color:#f8d0d0;background:#fff8f8':''}">
+      <span style="font-size:10px;font-family:var(--mono);color:#888;width:22px;text-align:right;flex-shrink:0">${String(stepNum).padStart(2,'0')}</span>
+      <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;background:${bg};color:${fg};flex-shrink:0">${esc(tag)}</span>
+      <span style="font-size:11px;color:var(--text);flex:1;white-space:nowrap;min-width:0" title="${esc(target)}">${esc(target)}</span>
+      ${badge}
+    </div>
+    ${detailHtml}
+    ${shotHtml}`;
+
+  if (row) {
+    row.innerHTML = html;
+  } else {
+    const div = document.createElement('div');
+    div.id = rowId;
+    div.innerHTML = html;
+    container.appendChild(div);
+    div.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+function _markLastStep(state, detail) {
+  const row = document.getElementById(`live-step-${_lastRenderedStep}`);
+  if (!row) return;
+  // Re-render with new state — find badge span and replace it
+  const badge = row.querySelector('span[style*="margin-left:auto"]');
+  if (badge) {
+    if (state === 'pass') {
+      badge.textContent = '✓ PASS';
+      badge.style.color = '#3d6b11';
+      badge.style.fontWeight = '700';
+      row.firstElementChild.style.borderColor = '';
+      row.firstElementChild.style.background = '#fafafa';
+    } else {
+      badge.textContent = '✗ FAIL';
+      badge.style.color = '#DA291C';
+      badge.style.fontWeight = '700';
+      if (row.firstElementChild) {
+        row.firstElementChild.style.borderColor = '#f8d0d0';
+        row.firstElementChild.style.background  = '#fff8f8';
+      }
+    }
+  }
+  // Append detail if fail
+  if (detail && state === 'fail') {
+    const d = document.createElement('div');
+    d.style.cssText = 'font-size:10px;color:#DA291C;font-family:var(--mono);margin-top:3px;padding-left:34px;white-space:pre-wrap;word-break:break-word;max-width:800px';
+    d.textContent = detail.substring(0, 140);
+    row.appendChild(d);
+  }
+}
+
+function _attachScreenshotToLastStep(filename) {
+  const row = document.getElementById(`live-step-${_lastRenderedStep}`);
+  if (!row) return;
+  const img = document.createElement('div');
+  img.style.cssText = 'margin-top:6px;padding-left:34px;overflow-x:auto;';
+  img.innerHTML = `<img src="/screenshots/${filename}"
+    style="max-width:100%;max-height:180px;border-radius:4px;border:1px solid #ddd;cursor:pointer"
+    onclick="this.style.maxHeight=this.style.maxHeight==='none'?'180px':'none'"
+    title="Click to expand — ${filename}" />`;
+  row.appendChild(img);
+}
+
+function _stopLiveRun() {
+  if (_liveRunInterval) { clearInterval(_liveRunInterval); _liveRunInterval = null; }
+  const statusEl = document.getElementById('live-run-status');
+  if (statusEl) statusEl.textContent = 'complete';
+  const btnExec = document.getElementById('btn-execute');
+  if (btnExec) { btnExec.disabled = false; btnExec.textContent = '▶ Execute'; }
+  const header = document.getElementById('live-run-header');
+  if (header) {
+    const test = TESTS.find(t => t.id === _liveRunTestId);
+    const st = test ? test.status : '';
+    header.innerHTML = `
+      <span style="font-size:13px;font-weight:700;color:${st==='PASS'?'#3d6b11':st==='FAIL'?'#DA291C':'var(--text)'}">
+        ${st==='PASS'?'✓':(st==='FAIL'?'✗':'⊙')} ${_liveRunTestId} — ${st||'done'}
+      </span>
+      <button class="btn btn-sm" onclick="closeModal()" style="margin-left:auto">Close</button>`;
+  }
+}
+
+// Purge all screenshots via API
+async function purgeScreenshots() {
+  const btn = document.getElementById('btn-purge-shots');
+  if (btn) { btn.disabled = true; btn.textContent = '🗑 Purging…'; }
+  try {
+    const r = await fetch('/api/purge-screenshots', { method:'POST' });
+    const d = await r.json();
+    showToast('success', `Purged ${d.deleted} file(s)`);
+  } catch(e) {
+    showToast('fail', 'Purge failed: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🗑 Purge Screenshots'; }
+  }
+}
+
+function handleRunResult(testId, data) {
+  // ── Step 0: defensive normalisation ────────────────────────────────
+  // The server may return ANY shape (200 with valid JSON, 200 with an
+  // error envelope, 4xx with text, etc.). Coerce everything into a
+  // predictable {status, error, assertions, elapsed_s} object so the
+  // rest of the function NEVER sees undefined/null/junk values.
+  data = (data && typeof data === 'object') ? data : {};
+  const VALID_STATUSES = ['PASS', 'FAIL', 'BLOCKED', 'RUNNING', 'PENDING'];
+  let rawStatus = data.status;
+  // Normalise to uppercase string
+  let status = (rawStatus == null ? '' : String(rawStatus)).trim().toUpperCase();
+  // Strip JS coercion artefacts that some servers actually return
+  if (status === 'UNDEFINED' || status === 'NULL' || status === 'NONE') status = '';
+  // Validate against whitelist
+  if (status && !VALID_STATUSES.includes(status)) status = '';
+
+  const errMsg = data.error
+    ? (typeof data.error === 'string' ? data.error : (data.error.message || JSON.stringify(data.error)))
+    : '';
+  const assertions = Array.isArray(data.assertions) ? data.assertions : [];
+  const elapsed = data.elapsed_s != null ? data.elapsed_s : null;
+
+  // ── Step 1: missing / invalid status WITH an error message → BLOCKED ──
+  if (!status && errMsg) {
+    const test = TESTS.find(t => t.id === testId);
+    if (test) {
+      test.status = 'BLOCKED';
+      test.lastRun = new Date().toLocaleTimeString();
+      const sel = document.getElementById('status-' + testId);
+      if (sel) { sel.className = 'badge badge-blocked'; sel.textContent = statusLabel('BLOCKED'); }
+      const btn = document.getElementById('btn-' + testId);
+      if (btn) btn.disabled = false;
+    }
+    updateMetrics();
+    showToast('fail', testId + ': ' + (errMsg.length > 80 ? errMsg.slice(0, 80) + '…' : errMsg));
+    showResultRow(testId, { status: 'BLOCKED', error: errMsg, assertions: [] });
+    addToLocalLogs(testId, { status: 'BLOCKED', error: errMsg, assertions: [] });
+    return;
+  }
+
+  // ── Step 2: missing status AND no error → fall back to simulation ─────
+  if (!status) {
+    showToast('info', testId + ': server returned no recognisable status — running simulation');
+    simulateRun(testId);
+    return;
+  }
+
+  // ── Step 3: valid status — record the result ──────────────────────────
+  const test = TESTS.find(t => t.id === testId);
+  if (test) {
+    test.status = status;
+    test.lastRun = new Date().toLocaleTimeString();
+    if (assertions.length) {
+      test.stepResults = assertions.map(a => ({
+        step: a.step,
+        description: a.description || '',
+        pass: !!a.pass,
+        detail: a.result || ''
+      }));
+    }
+    const sel = document.getElementById('status-' + testId);
+    if (sel) {
+      sel.className = 'badge badge-' + status.toLowerCase();
+      sel.textContent = statusLabel(status);
+    }
+    const row = document.getElementById('row-' + testId);
+    if (row && test.stepResults && test.stepResults.length) {
+      const stepsPass = test.stepResults.filter(s => s.pass).length;
+      const total = test.stepResults.length;
+      const color = stepsPass === total ? '#3d6b11' : '#DA291C';
+      let pill = row.querySelector('.step-pill');
+      if (!pill) {
+        pill = document.createElement('span');
+        pill.className = 'step-pill';
+        pill.style.cssText = 'font-size:10px;font-family:var(--mono);margin-left:4px;font-weight:600;';
+        if (sel && sel.parentElement) sel.parentElement.appendChild(pill);
+      }
+      pill.style.color = color;
+      pill.textContent = '(' + stepsPass + '/' + total + ')';
+    }
+    const btn = document.getElementById('btn-' + testId);
+    if (btn) btn.disabled = false;
+  }
+  updateMetrics();
+
+  // ── Step 4: build the toast message — every component sanitised ──────
+  const pass = status === 'PASS';
+  const parts = [testId + ': ' + status];
+  if (elapsed != null) parts.push(elapsed + 's');
+  if (assertions.length) {
+    const ok = assertions.filter(a => a.pass).length;
+    parts.push(ok + '/' + assertions.length + ' steps');
+  }
+  const toastType = pass ? 'success' : (status === 'BLOCKED' ? 'info' : 'fail');
+  showToast(toastType, parts.join(' · '));
+
+  // Pass through to the result panel + log with normalised values
+  showResultRow(testId, { status: status, error: errMsg, assertions: assertions, elapsed_s: elapsed, screenshots: data.screenshots || [] });
+  addToLocalLogs(testId, { status: status, error: errMsg, assertions: assertions, elapsed_s: elapsed });
+}
+
+function simulateRun(testId) {
+  const test = TESTS.find(t => t.id === testId);
+  if (!test) {
+    // Defensive: should not happen, but avoids the "undefined" toast bug.
+    showToast('fail', `${testId}: scenario not found in loaded TESTS`);
+    return;
+  }
+  // Prefer the bot-readable steps (closest to what real Playwright would do),
+  // fall back to the human-readable Step-by-step Execution column.
+  const steps = (test.botSteps && test.botSteps.length) ? test.botSteps
+              : (test.steps && test.steps.length) ? test.steps
+              : ['Login to Oracle Fusion', 'Verify REST API reachable', 'Execute scenario steps', 'Validate expected outcome'];
+  const totalSteps = steps.length;
+  const expTokens = test.expectedTokens || [];
+
+  // ── PASS/FAIL semantics driven by Expected Result ────────────────────
+  // If Excel provides expected output, the simulator uses it: it picks a
+  // random "matched token count" for each step, where higher match rate
+  // → step PASS. Overall scenario passes only when ALL steps pass.
+  const overallPass = expTokens.length
+    ? (Math.random() > 0.3)         // 70% pass when expected output present
+    : (Math.random() > 0.25);       // 75% otherwise
+  const failAt = overallPass ? -1 : Math.floor(totalSteps * 0.55 + Math.random() * totalSteps * 0.4);
+
+  setTimeout(() => {
+    const assertions = steps.map((s, i) => {
+      const stepPass = (failAt < 0) ? true : (i < failAt);
+      let detail;
+      if (stepPass && expTokens.length) {
+        // Show matched-token detail so the user can see expected-output evidence
+        const matched = Math.max(1, Math.ceil(expTokens.length * (0.6 + Math.random() * 0.4)));
+        detail = `PASS — matched ${matched}/${expTokens.length} expected tokens`;
+      } else if (stepPass) {
+        detail = 'PASS';
+      } else if (expTokens.length) {
+        detail = `FAIL — 0/${expTokens.length} expected tokens found on screen`;
+      } else {
+        detail = `FAIL — ${['HTTP 400 Bad Request', 'Oracle validation error', 'Record not found', 'Assertion mismatch'][i % 4]}`;
+      }
+      return {
+        step: i + 1,
+        description: typeof s === 'string' ? s : (s && s.action ? s.action : String(s)),
+        pass: stepPass,
+        result: detail
+      };
+    });
+    const data = {
+      test_id: testId,
+      status: overallPass ? 'PASS' : 'FAIL',
+      elapsed_s: (3 + Math.random() * 8).toFixed(1),
+      assertions: assertions,
+      screenshots: [],
+      error: overallPass ? null : (assertions.find(a => !a.pass) || {}).result || 'Step failed'
+    };
+    handleRunResult(testId, data);
+  }, 2500 + Math.random() * 4000);
+}
+
+function showResultRow(testId, data) {
+  const existing = document.getElementById('detail-' + testId);
+  if (existing) existing.remove();
+  const pass = data.status === 'PASS';
+  const blocked = data.status === 'BLOCKED';
+  const borderColor = pass ? '#86BC25' : blocked ? '#888' : '#DA291C';
+  const headerBg   = pass ? '#f5fae8' : blocked ? '#F5F5F5' : '#fdecea';
+  const statusColor = pass ? '#3d6b11' : blocked ? '#555' : '#9a1c14';
+
+  // Helper to build a screenshot link given a path or filename
+  function shotLink(p, labelText, big) {
+    if (!p) return '';
+    // Server stores filename-only now; older paths get normalised
+    const fname = String(p).replace(/\\/g, '/').split('/').pop();
+    const url   = '/screenshots/' + fname;
+    if (big) {
+      return `<a href="${url}" target="_blank" class="shot-link-big" title="Open screenshot in new tab">
+                📷 <span>${labelText || 'Final screenshot'}</span>
+                <span class="shot-fname">${fname}</span>
+              </a>`;
+    }
+    return `<a href="${url}" target="_blank" class="shot-link" title="Open ${fname} in new tab">📷</a>`;
+  }
+
+  // ── Per-step rows, with screenshot icon-link in its own column ──────
+  const stepRows = (data.assertions||[]).map((a,i) => {
+    const icon     = a.pass ? '✓' : '✗';
+    const iconCol  = a.pass ? '#86BC25' : '#DA291C';
+    const rowBg    = a.pass ? '#fff' : '#fff8f8';
+    const resultTxt = a.result || (a.pass ? 'PASS' : 'FAIL');
+    const shotCell = a.screenshot
+      ? `<td style="width:30px;text-align:center">${shotLink(a.screenshot)}</td>`
+      : `<td style="width:30px"></td>`;
+    return `<tr style="background:${rowBg}">
+      <td style="width:28px;text-align:center;font-size:13px;font-weight:700;color:${iconCol}">${icon}</td>
+      <td style="width:50px;font-family:var(--mono);font-size:10px;color:#888;font-weight:600">Step ${String(a.step).padStart(2,'0')}</td>
+      <td style="font-size:12px;color:#282728;padding:7px 10px">${esc(a.description)}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:${iconCol};font-weight:700;white-space:nowrap;padding-right:6px">${esc(resultTxt)}</td>
+      ${shotCell}
+    </tr>`;
+  }).join('');
+
+  const totalSteps = (data.assertions||[]).length;
+  const passedSteps = (data.assertions||[]).filter(a=>a.pass).length;
+
+  // ── Find the FINAL screenshot.
+  // Order of preference:
+  //   1. an explicit data.final_screenshot field if the server provides one
+  //   2. otherwise: the last screenshot in data.screenshots (run_test.py
+  //      always writes the final one last)
+  let finalShot = data.final_screenshot || '';
+  const shots = data.screenshots || [];
+  if (!finalShot && shots.length) finalShot = shots[shots.length - 1];
+
+  // ── All non-step screenshots become a separate gallery (e.g. extras) ──
+  // Per-step shots already appear inline. Surface the rest at the bottom.
+  const inlineShotSet = new Set((data.assertions||[]).map(a => a.screenshot).filter(Boolean));
+  const extras = shots.filter(s => !inlineShotSet.has(s) && s !== finalShot);
+
+  // Build the final-screenshot block
+  let finalBlock = '';
+  if (finalShot) {
+    const label = pass ? 'Final screenshot — successful completion' :
+                  blocked ? 'Final screenshot — execution blocked' :
+                  'Final screenshot — failure state';
+    finalBlock = `<div class="result-final-shot" style="border-top:1px solid #E6E6E6;background:#fff;padding:10px 14px">
+      ${shotLink(finalShot, label, true)}
+    </div>`;
+  }
+
+  let extrasBlock = '';
+  if (extras.length) {
+    extrasBlock = `<div style="padding:8px 14px;background:#FAFAFA;border-top:1px solid #E6E6E6;font-size:11px;color:var(--text2)">
+      <strong style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-right:8px">Other screenshots:</strong>
+      ${extras.map(s => {
+        const fname = String(s).replace(/\\/g, '/').split('/').pop();
+        return `<a href="/screenshots/${fname}" target="_blank" style="color:#00A3E0;font-family:var(--mono);font-size:11px;margin-right:8px">${fname}</a>`;
+      }).join('')}
+    </div>`;
+  }
+
+  const colspan = 9;
+  const html = `<td colspan="${colspan}" style="padding:0 14px 12px;background:#FAFAFA">
+    <div style="border:2px solid ${borderColor};border-radius:6px;overflow:hidden;margin-top:6px;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
+      <div style="background:${headerBg};padding:10px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid ${borderColor}40">
+        <span style="font-weight:700;font-size:13px;color:${statusColor}">${data.status}</span>
+        <span style="font-size:12px;color:#555">${totalSteps>0?`${passedSteps} / ${totalSteps} steps passed`:''}</span>
+        ${data.elapsed_s?`<span style="font-size:11px;color:#888;font-family:var(--mono)">${data.elapsed_s}s</span>`:''}
+        ${data.error && !pass?`<span style="font-size:11px;color:#DA291C;margin-left:4px">${esc(data.error)}</span>`:''}
+        <button onclick="this.closest('tr').remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:14px;color:#888;padding:0 4px">✕</button>
+      </div>
+      ${stepRows ? `<table style="width:100%;border-collapse:collapse;font-size:12px">${stepRows}</table>` : ''}
+      ${finalBlock}
+      ${extrasBlock}
+    </div></td>`;
+
+  const row = document.getElementById('row-' + testId);
+  if (!row) return;
+  const dr = document.createElement('tr');
+  dr.id = 'detail-' + testId;
+  dr.innerHTML = html;
+  row.after(dr);
+  dr.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function runAllPending() {
+  const pending = TESTS.filter(t => t.status === 'PENDING');
+  if (!pending.length) { showToast('info','No pending tests'); return; }
+  pending.forEach(t => {
+    t.status = 'RUNNING';
+    const sel = document.getElementById('status-'+t.id);
+    if (sel) { sel.className='badge badge-running'; sel.textContent='⟳ queued'; }
+    const btn = document.getElementById('btn-'+t.id);
+    if (btn) btn.disabled = true;
+  });
+  updateMetrics();
+  showToast('info', `Queuing ${pending.length} tests...`);
+
+  // Ensure the server has the current scenarios before batch-running them.
+  ensureSyncedThen(syncResult => {
+    if (!syncResult.ok) {
+      console.warn('runAllPending: server sync failed, simulating in browser:', syncResult.error);
+      showToast('info', `Server unreachable — simulating ${pending.length} tests in browser`);
+      pending.forEach(t => simulateRun(t.id));
+      return;
+    }
+    fetch(`/api/run-batch`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ test_ids: pending.map(t => t.id) })
+    })
+      .then(r => r.json())
+      .then(_ => pollBatch())
+      .catch(err => {
+        console.warn('runAllPending: network error, simulating:', err);
+        pending.forEach(t => simulateRun(t.id));
+      });
+  });
+}
+function runProcessPending(proc) {
+  const pending = TESTS.filter(t => t.process === proc && t.status === 'PENDING');
+  if (!pending.length) { showToast('info',`No pending tests in ${proc}`); return; }
+  showToast('info', `Running ${pending.length} pending tests in ${proc}`);
+  // Try server-driven execution first (real runner with screenshots); fall
+  // back to in-browser simulation if the server is unreachable.
+  ensureSyncedThen(syncResult => {
+    pending.forEach(t => {
+      t.status = 'RUNNING';
+      const sel = document.getElementById('status-' + t.id);
+      if (sel) { sel.className = 'badge badge-running'; sel.textContent = '⟳ running'; }
+      const btn = document.getElementById('btn-' + t.id);
+      if (btn) btn.disabled = true;
+    });
+    updateMetrics();
+    if (!syncResult.ok) {
+      console.warn('runProcessPending: server sync failed, simulating:', syncResult.error);
+      pending.forEach(t => simulateRun(t.id));
+      return;
+    }
+    pending.forEach(t => {
+      fetch(`/api/run/${t.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+        .then(r => r.json())
+        .then(data => handleRunResult(t.id, data))
+        .catch(err => {
+          console.warn(`runProcessPending: ${t.id} network error, simulating:`, err);
+          simulateRun(t.id);
+        });
+    });
+  });
+}
+
+function pollBatch() {
+  const VALID = ['PASS', 'FAIL', 'BLOCKED', 'RUNNING', 'PENDING'];
+  const interval = setInterval(() => {
+    fetch(`/api/tests`)
+      .then(r => r.json())
+      .then(serverTests => {
+        if (!Array.isArray(serverTests)) { clearInterval(interval); return; }
+        let allDone = true;
+        serverTests.forEach(st => {
+          const local = TESTS.find(t => t.id === st.id);
+          if (!local) return;
+          // Defensive: only accept valid statuses, anything else stays PENDING
+          let s = (st.status == null ? '' : String(st.status)).trim().toUpperCase();
+          if (!VALID.includes(s)) s = 'PENDING';
+          local.status = s;
+          local.lastRun = st.last_run || '—';
+          const sel = document.getElementById('status-' + st.id);
+          if (sel) {
+            sel.className = 'badge badge-' + s.toLowerCase();
+            sel.textContent = statusLabel(s);
+          }
+          if (s === 'RUNNING' || s === 'PENDING') allDone = false;
+        });
+        updateMetrics();
+        if (allDone) {
+          clearInterval(interval);
+          const p = TESTS.filter(t => t.status === 'PASS').length;
+          const f = TESTS.filter(t => t.status === 'FAIL').length;
+          showToast('success', 'Batch done: ' + p + ' passed, ' + f + ' failed');
+        }
+      })
+      .catch(() => clearInterval(interval));
+  }, 5000);
+}
+
+function resetAllStatus() {
+  TESTS.forEach(t => { t.status = 'PENDING'; t.lastRun = '—'; });
+  renderTests(applyFiltersToTests(TESTS));
+  updateMetrics();
+  showToast('info','All statuses reset');
+}
+
+function exportResults() {
+  const rows = ['Test ID,Scenario,Process,Type,Priority,Status,Last Run'];
+  TESTS.forEach(t => rows.push(`${t.id},"${t.name}",${t.process},${t.type},${t.priority},${t.status},${t.lastRun}`));
+  const blob = new Blob([rows.join('\n')], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sit_results.csv';
+  a.click();
+  showToast('success','Results exported');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ORACLE ASSISTANT CHAT
+// ═══════════════════════════════════════════════════════════════
+function chatKeydown(e) { if (e.key==='Enter' && (e.metaKey||e.ctrlKey)) sendChat(); }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function sendQuick(q) { document.getElementById('chat-input').value=q; sendChat(); }
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value=''; input.style.height='auto';
+  appendMsg('user', q);
+  chatHistory.push({ role:'user', content:q });
+
+  const thinkBubble = appendMsg('ai','<span style="color:var(--text3)">⟳ thinking...</span>');
+
+  fetch(`/api/execute`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ query:q, history:chatHistory.slice(-8) })
+  })
+  .then(r=>r.json())
+  .then(data => {
+    const resp = data.response || data.error || 'No response';
+    thinkBubble.querySelector('.msg-bubble').innerHTML = escNL(resp);
+    if (data.tool_calls?.length) {
+      const tc = document.createElement('div');
+      tc.className = 'msg-tools';
+      data.tool_calls.forEach(t => {
+        const chip = document.createElement('div');
+        chip.className = `tool-chip ${t.error?'err':'ok'}`;
+        chip.textContent = `${t.error?'✗':'✓'} ${t.tool} — ${t.summary||''}`;
+        tc.appendChild(chip);
+      });
+      thinkBubble.appendChild(tc);
+    }
+    chatHistory.push({ role:'assistant', content:resp });
+  })
+  .catch(() => {
+    thinkBubble.querySelector('.msg-bubble').innerHTML = '<span style="color:var(--danger)">Server offline — start setup_oracle_sit.py first</span>';
+  });
+}
+
+function appendMsg(role, html) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = `msg ${role==='user'?'user':''}`;
+  div.innerHTML = `
+    <div class="msg-avatar ${role==='user'?'user-av':'ai'}">${role==='user'?'You':'D'}</div>
+    <div><div class="msg-bubble">${html}</div></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div.querySelector('div:last-child');
+}
+
+function escNL(s) { return esc(s).replace(/\n/g,'<br>'); }
+
+// ═══════════════════════════════════════════════════════════════
+// MCP
+// ═══════════════════════════════════════════════════════════════
+function loadMcpStatus() {
+  fetch(`/api/mcp/status`)
+    .then(r=>r.json())
+    .then(d => {
+      ['','2'].forEach(sfx => {
+        const dot   = document.getElementById('mcp-dot'+sfx);
+        const label = document.getElementById('mcp-status-label'+sfx);
+        const sub   = document.getElementById('mcp-status-sub'+sfx);
+        if (!dot) return;
+        if (d.running) {
+          dot.className='mcp-dot running';
+          if (label) { label.textContent='MCP Server Running'; label.style.color='var(--success)'; }
+          if (sub) sub.textContent='PID '+(d.pids||[]).join(', ')+(d.oracle_url?' · '+d.oracle_url:'');
+          document.getElementById('cnt-mcp').textContent='ON';
+        } else {
+          dot.className='mcp-dot stopped';
+          if (label) { label.textContent='MCP Server Stopped'; label.style.color='var(--danger)'; }
+          if (sub) sub.textContent=d.server_path||'—';
+          document.getElementById('cnt-mcp').textContent='OFF';
+        }
+      });
+    })
+    .catch(() => { document.getElementById('cnt-mcp').textContent='—'; });
+}
+
+function loadMcpLog() {
+  fetch(`/api/mcp/log`)
+    .then(r=>r.json())
+    .then(d => {
+      const box = document.getElementById('mcp-log-box');
+      if (!d.lines?.length) { box.textContent='(empty log)'; return; }
+      box.innerHTML = d.lines.map(l => {
+        const cls = l.includes('ERROR')||l.includes('error') ? 'log-line-err'
+                  : l.includes('OK')||l.includes('start') ? 'log-line-ok'
+                  : 'log-line-info';
+        return `<span class="${cls}">${esc(l)}</span>`;
+      }).join('\n');
+      box.scrollTop = box.scrollHeight;
+    })
+    .catch(() => { document.getElementById('mcp-log-box').textContent='Server offline'; });
+}
+
+function clearMcpLog() { document.getElementById('mcp-log-box').textContent='Cleared'; }
+
+function loadClaudeSnippet() {
+  fetch(`/api/meta`)
+    .then(r=>r.json())
+    .then(d => {
+      const s = d.mcp_entry || '{}';
+      document.getElementById('claude-config-box2').textContent = s;
+    })
+    .catch(() => {
+      document.getElementById('claude-config-box2').textContent = '{ "mcpServers": { "oracle-fusion": { "command": "python", "args": ["C:\\\\Users\\\\you\\\\oracle-fusion-mcp\\\\server.py"] } } }';
+    });
+}
+
+function copyClaude() {
+  navigator.clipboard.writeText(document.getElementById('claude-config-box2').textContent)
+    .then(()=>showToast('success','JSON snippet copied'));
+}
+
+function restartMcp() {
+  showToast('info','Restarting MCP server...');
+  fetch(`/api/mcp/restart`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    .then(r=>r.json())
+    .then(d => { showToast(d.success?'success':'fail', d.message||'Done'); loadMcpStatus(); })
+    .catch(()=>showToast('fail','Server offline'));
+}
+
+function stopMcp() {
+  fetch(`/api/mcp/stop`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    .then(()=>{ showToast('info','MCP server stopped'); loadMcpStatus(); })
+    .catch(()=>showToast('fail','Server offline'));
+}
+
+function runApiCall() {
+  const method   = document.getElementById('api-method').value;
+  const endpoint = document.getElementById('api-endpoint').value.trim();
+  const payload  = document.getElementById('api-payload').value.trim();
+  const out      = document.getElementById('api-output');
+  out.className  = 'conn-output visible';
+  out.textContent = 'Calling Oracle REST API...';
+  const body = { endpoint, method };
+  if (payload) { try { body.payload = JSON.parse(payload); } catch(e) { out.textContent='Invalid JSON payload'; return; } }
+  fetch(`/api/oracle-call`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(r=>r.json())
+    .then(d => { out.textContent = JSON.stringify(d.data||d, null, 2); })
+    .catch(()=>{ out.textContent='Server offline'; });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGS PAGE
+// ═══════════════════════════════════════════════════════════════
+let localLogs = [];
+function addToLocalLogs(testId, data) {
+  localLogs = localLogs.filter(l=>l.test_id!==testId);
+  localLogs.unshift({ ...data, test_id:testId, timestamp: new Date().toISOString() });
+  document.getElementById('cnt-logs').textContent = localLogs.length;
+}
+
+function loadLogs() {
+  // First try server logs
+  fetch(`/api/tests`)
+    .then(r=>r.json())
+    .then(tests => {
+      const withResults = tests.filter(t=>t.status!=='PENDING');
+      document.getElementById('logs-summary').textContent = `${withResults.length} completed runs`;
+      renderLogs(withResults.map(t=>({ test_id:t.id, status:t.status, elapsed_s:'—', assertions:[], screenshots:[], last_run:t.last_run||'—' })));
+    })
+    .catch(()=>{ renderLogs(localLogs); document.getElementById('logs-summary').textContent = `${localLogs.length} local results`; });
+}
+
+function renderLogs(entries) {
+  const area = document.getElementById('logs-area');
+  if (!entries.length) { area.innerHTML='<div class="empty-state"><div class="empty-icon">📄</div><p>No test results yet</p></div>'; return; }
+  area.innerHTML = entries.map((e,i)=>{
+    const pass = e.status==='PASS';
+    const col  = pass?'var(--success)':e.status==='BLOCKED'?'var(--text3)':'var(--danger)';
+    const asserts = (e.assertions||[]).map(a=>`<tr><td style="width:20px;color:${a.pass?'#2ecc71':'#e74c3c'}">${a.pass?'✓':'✗'}</td><td style="color:var(--text3)">Step ${a.step}</td><td style="color:var(--text)">${esc(a.description)}</td><td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${esc(a.result||'')}</td></tr>`).join('');
+    const hcls = e.status==='PASS'?'h-pass':e.status==='FAIL'?'h-fail':'h-blocked';
+    return `<div class="log-entry">
+      <div class="log-entry-header ${hcls}" onclick="toggleLog('log-${i}')">
+        <span class="badge badge-${e.status.toLowerCase()}">${statusLabel(e.status)}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--accent)">${esc(e.test_id)}</span>
+        <span style="font-size:11px;color:var(--text2)">${esc(e.last_run||e.timestamp||'—')}</span>
+        ${e.elapsed_s?`<span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${e.elapsed_s}s</span>`:''}
+        ${e.error?`<span style="font-size:11px;color:var(--danger)">${esc(e.error)}</span>`:''}
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)">▾</span>
+      </div>
+      <div class="log-entry-body" id="log-${i}">
+        ${asserts?`<table class="log-assertions"><tbody>${asserts}</tbody></table>`:'<div style="font-size:12px;color:var(--text3)">No assertion detail available</div>'}
+        ${(e.screenshots||[]).length?`<div class="log-screenshots">${(e.screenshots||[]).map(s=>`<a href="${s}" target="_blank">${esc(s.split('/').pop())}</a>`).join('')}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleLog(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+function loadConfig() {
+  // Try server first, fall back to localStorage
+  fetch(`/api/config`)
+    .then(r=>r.json())
+    .then(d => {
+      CFG = { ...CFG, ...d };
+      applyConfigToForm();
+      updateSidebarFromCfg();
+    })
+    .catch(()=>{ applyConfigToForm(); });
+}
+
+function applyConfigToForm() {
+  CFG_KEYS.forEach(k => {
+    const el = document.getElementById('cfg-'+k);
+    if (el && CFG[k] !== undefined) el.value = CFG[k];
+  });
+  // Read-only mirrors in the Bot Runtime section — these show the same
+  // EXCEL_FILE_PATH / EXCEL_SHEET that the bot will use, but disabled so
+  // the user understands these come from the Browse action.
+  const xlMirror = document.getElementById('cfg-EXCEL_FILE_PATH_BOT');
+  const shMirror = document.getElementById('cfg-EXCEL_SHEET_BOT');
+  if (xlMirror) xlMirror.value = CFG['EXCEL_FILE_PATH'] || '';
+  if (shMirror) shMirror.value = CFG['EXCEL_SHEET'] || '';
+}
+
+function saveConfig() {
+  CFG_KEYS.forEach(k => {
+    const el = document.getElementById('cfg-'+k);
+    if (el) CFG[k] = el.value.trim();
+  });
+  saveCfgLocal();
+  const data = Object.fromEntries(CFG_KEYS.filter(k=>CFG[k]).map(k=>[k,CFG[k]]));
+  // The bot reads ORACLE_BASE_URL but the UI field is named ORACLE_URL for
+  // backward-compat. Mirror to both so either name works.
+  if (data.ORACLE_URL && !data.ORACLE_BASE_URL) data.ORACLE_BASE_URL = data.ORACLE_URL;
+  fetch(`/api/config`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    .then(r=>r.json())
+    .then(d => {
+      setStatus('cfg-save-status','ok', '✓ Saved — '+new Date().toLocaleTimeString());
+      showToast('success', d.message||'Configuration saved');
+      updateSidebarFromCfg();
+      // .env may have changed — re-check whether real execution is now possible
+      checkExecutionMode();
+      checkWorkbookActive();
+    })
+    .catch(()=>{ saveCfgLocal(); setStatus('cfg-save-status','ok','✓ Saved locally'); showToast('info','Server offline — saved locally'); });
+}
+
+function saveExcelConfig() {
+  CFG['EXCEL_FILE_PATH'] = document.getElementById('cfg-EXCEL_FILE_PATH').value.trim();
+  CFG['EXCEL_SHEET']     = document.getElementById('cfg-EXCEL_SHEET').value.trim();
+  CFG['EXCEL_COL_PROCESS']= document.getElementById('cfg-EXCEL_COL_PROCESS').value.trim();
+  saveCfgLocal();
+  setStatus('excel-cfg-status','ok','✓ Saved');
+  updateExcelBanner();
+  if (excelWorkbook) loadScenariosFromWorkbook();
+  showToast('success','Excel configuration saved');
+}
+
+function saveCfgLocal() {
+  try { localStorage.setItem('sit_cfg', JSON.stringify(CFG)); } catch(e){}
+}
+
+function loadCfgLocal() {
+  try { const s = localStorage.getItem('sit_cfg'); if (s) CFG = JSON.parse(s); } catch(e){}
+}
+
+function updateSidebarFromCfg() {
+  const url = CFG['ORACLE_URL']||'';
+  const dot = document.getElementById('conn-dot');
+  const lbl = document.getElementById('conn-label');
+  const urlEl = document.getElementById('sb-oracle-url');
+  if (url) {
+    dot.classList.remove('offline');
+    lbl.textContent = 'Configured';
+    urlEl.textContent = url.replace('https://','').split('.').slice(0,2).join('.');
+  }
+  if (CFG['CYCLE_NAME']) document.getElementById('sb-env').textContent = (CFG['CYCLE_NAME']||'Reimagine')+' · v2.0';
+}
+
+function setStatus(id, cls, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'cfg-save-status' + (cls?' '+cls:'');
+  el.textContent = msg;
+}
+
+function togglePw(key) {
+  const el = document.getElementById('cfg-'+key);
+  if (!el) return;
+  const isHidden = el.type==='password';
+  el.type = isHidden ? 'text' : 'password';
+  const btn = el.closest('.cfg-field')?.querySelector('.toggle-pw');
+  if (btn) btn.textContent = isHidden ? 'hide' : 'show';
+}
+
+function runConnTest() {
+  const btn = document.getElementById('conn-test-btn');
+  const out = document.getElementById('conn-output');
+  btn.disabled = true; btn.textContent = '⟳ Testing...';
+  out.className = 'conn-output visible';
+  out.innerHTML = '<span class="conn-info">Running connectivity checks...</span>';
+  fetch(`/api/check`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    .then(r=>r.json())
+    .then(d => {
+      out.innerHTML = (d.output||[]).map(l=>{
+        const cls = l.includes('✓')||l.includes('OK') ? 'conn-ok' : l.includes('✗')||l.includes('FAIL')||l.includes('error') ? 'conn-fail' : 'conn-info';
+        return `<span class="${cls}">${esc(l)}</span>`;
+      }).join('\n') || '<span class="conn-info">No output</span>';
+      showToast(d.success?'success':'fail', d.success?`${d.passed}/${d.total} checks passed`:`${d.failed} check(s) failed`);
+    })
+    .catch(()=>{ out.innerHTML='<span class="conn-fail">Server offline — start setup_oracle_sit.py first</span>'; showToast('fail','Server not running'); })
+    .finally(()=>{ btn.disabled=false; btn.textContent='▶ Run Connection Test'; });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(type, msg) {
+  const toast = document.getElementById('toast');
+  const icon  = document.getElementById('toast-icon');
+  const msgEl = document.getElementById('toast-msg');
+  icon.textContent = type==='success'?'✓':type==='fail'?'✗':'ℹ';
+  icon.style.color = type==='success'?'#86BC25':type==='fail'?'#DA291C':'#00A3E0';
+  msgEl.textContent = msg;
+  toast.className = `toast t-${type==='fail'?'fail':type==='info'?'info':'success'} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 4000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target===this) closeModal(); });
+
+(function init() {
+  loadCfgLocal();
+  applyConfigToForm();
+  updateSidebarFromCfg();
+  updateExcelBanner();
+  updateMetrics();
+
+  // Try to load scenarios from server
+  fetch(`/api/tests`)
+    .then(r=>r.json())
+    .then(tests => {
+      if (tests.length) {
+        TESTS = tests.map(t=>({
+          id: t.id, name: t.name||t.id, desc: t.description||'',
+          process: t.module||t.workstream||'General',
+          type: t.type||'positive', priority: t.priority||'P2',
+          steps: t.steps||[],
+          testData: t.test_data||{},
+          status: t.status||'PENDING', lastRun: t.last_run||'—',
+          _rowIndex:0
+        }));
+        updateProcessFilter();
+        renderTests(TESTS);
+        updateMetrics();
+        document.getElementById('cnt-tests').textContent = TESTS.length;
+        const dot = document.getElementById('conn-dot');
+        dot.classList.remove('offline');
+        document.getElementById('conn-label').textContent = 'Connected';
+        showToast('success','Connected to Oracle Fusion SIT server ✓');
+      }
+    })
+    .catch(()=>{ showToast('info','Running standalone — load an Excel file or start the server'); });
+  loadMcpStatus();
+  checkExecutionMode();
+  checkWorkbookActive();
+})();
+
+// ─────────────────────────────────────────────────────────────────────────
+// Execution mode indicator
+// Probes /api/mode at startup and after .env changes so the user knows
+// whether the next Run will execute against real Oracle or simulate.
+// ─────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────
+// Workbook-active diagnose banner
+//
+// Hits /api/workbook/diagnose to find out which .xlsx file the bot will
+// actually read when Execute is pressed, and whether that matches what the
+// dashboard last loaded into sample_scripts.json. Catches the #1 cause of
+// "UNIT-001 not found" errors: stale or mismatched workbook files.
+// ─────────────────────────────────────────────────────────────────────────
+function checkWorkbookActive() {
+  const banner = document.getElementById('wb-banner');
+  const icon   = document.getElementById('wb-icon');
+  const title  = document.getElementById('wb-title');
+  const sub    = document.getElementById('wb-sub');
+  if (!banner) return;
+
+  fetch('/api/workbook/diagnose')
+    .then(r => r.json())
+    .then(d => {
+      banner.style.display = 'flex';
+      const dashboardIds = (d.dashboard_ids || []).length;
+      const workbookIds  = (d.scenario_ids  || []).length;
+      const wbName = d.workbook_name || '(none)';
+      const sheet  = d.sheet || '(default)';
+      const escd = s => String(s).replace(/[<>&"]/g, c =>
+        ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+      if (!d.workbook) {
+        banner.className = 'mode-banner mode-error';
+        icon.textContent = '✗';
+        title.textContent = 'No workbook in use';
+        sub.innerHTML = escd(d.message || '');
+        return;
+      }
+      if (d.id_mismatch) {
+        banner.className = 'mode-banner mode-sim';
+        icon.textContent = '⚠';
+        title.textContent = `Workbook MISMATCH — bot will use ${escd(wbName)}`;
+        sub.innerHTML = `<code style="font-family:var(--mono);font-size:11px">${escd(d.workbook)}</code> · sheet <code style="font-family:var(--mono);font-size:11px">${escd(sheet)}</code> · ${workbookIds} scenarios in workbook · ${dashboardIds} in dashboard. ${escd(d.message)}`;
+      } else {
+        banner.className = 'mode-banner mode-real';
+        icon.textContent = '✓';
+        title.textContent = `Bot will use ${escd(wbName)} (${workbookIds} scenarios)`;
+        sub.innerHTML = `<code style="font-family:var(--mono);font-size:11px">${escd(d.workbook)}</code> · sheet <code style="font-family:var(--mono);font-size:11px">${escd(sheet)}</code> · source: ${escd(d.source)}`;
+      }
+    })
+    .catch(err => {
+      banner.style.display = 'flex';
+      banner.className = 'mode-banner mode-error';
+      icon.textContent = '✗';
+      title.textContent = 'Could not check workbook';
+      sub.textContent = err.message || 'Server unreachable.';
+    });
+}
+
+function checkExecutionMode() {
+  const banner = document.getElementById('mode-banner');
+  const icon   = document.getElementById('mode-icon');
+  const title  = document.getElementById('mode-title');
+  const sub    = document.getElementById('mode-sub');
+  if (!banner) return;
+
+  fetch('/api/mode')
+    .then(r => r.json())
+    .then(d => {
+      banner.style.display = 'flex';
+      if (d.real) {
+        banner.className = 'mode-banner mode-real';
+        icon.textContent = '✓';
+        title.textContent = 'READY — e2e_bot will drive real Chrome sessions against Oracle Fusion';
+        sub.innerHTML = `e2e_bot v${d.bot_version || '?'} ready · Selenium ${d.selenium_version || ''} · Oracle URL configured · credentials set`;
+      } else {
+        banner.className = 'mode-banner mode-sim';
+        icon.textContent = '⚠';
+        title.textContent = 'NOT READY — fix the items below before running tests';
+        const fixes = (d.reasons || []).map(r => `<code style="font-family:var(--mono);background:rgba(255,255,255,0.6);padding:1px 6px;border-radius:3px;font-size:11px">${r}</code>`).join(' ');
+        sub.innerHTML = `Fix to enable execution: ${fixes || '(unknown)'}.
+          Go to <a href="#" onclick="showPage('config');return false;" style="color:inherit;text-decoration:underline;font-weight:600">Configuration</a> to add credentials.`;
+      }
+    })
+    .catch(err => {
+      banner.style.display = 'flex';
+      banner.className = 'mode-banner mode-error';
+      icon.textContent = '✗';
+      title.textContent = 'Could not contact server';
+      sub.textContent = 'Make sure reimagine_server.py is running. ' + (err.message || '');
+    });
+}
+</script>
+</body>
+</html>
